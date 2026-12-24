@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>جامع الدرجات وحلّال العمليات الذكي</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & Amiri for authentic Arabic math typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Tone.js for subtle audio cues -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #020617;
+            color: #f8fafc;
+            touch-action: none;
+        }
+
+        /* Slim Translucent Glass Panels */
+        .slim-glass {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        /* ROI Scanning Box: 100% transparent inside, soft dim outside */
+        #roiBox {
+            position: absolute;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
+            border: 1.5px solid rgba(16, 185, 129, 0.65);
+            border-radius: 16px;
+            touch-action: none;
+        }
+
+        #roiBox.roi-frozen {
+            border-color: rgba(245, 158, 11, 0.9);
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.44);
+        }
+
+        #roiBox.roi-math {
+            border-color: rgba(56, 189, 248, 0.8);
+        }
+
+        /* Corner Resize Handles */
+        .roi-handle {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            z-index: 25;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+        }
+
+        .roi-handle::after {
+            content: '';
+            width: 18px;
+            height: 18px;
+            border-color: #10b981;
+            border-style: solid;
+            border-width: 0;
+            transition: border-color 0.2s;
+        }
+
+        #roiBox.roi-math .roi-handle::after { border-color: #38bdf8; }
+        #roiBox.roi-frozen .roi-handle::after { border-color: #f59e0b; }
+
+        .handle-tl { top: -10px; left: -10px; cursor: nwse-resize; }
+        .handle-tl::after { border-top-width: 3.5px; border-left-width: 3.5px; border-top-left-radius: 8px; }
+
+        .handle-tr { top: -10px; right: -10px; cursor: nesw-resize; }
+        .handle-tr::after { border-top-width: 3.5px; border-right-width: 3.5px; border-top-right-radius: 8px; }
+
+        .handle-bl { bottom: -10px; left: -10px; cursor: nesw-resize; }
+        .handle-bl::after { border-bottom-width: 3.5px; border-left-width: 3.5px; border-bottom-left-radius: 8px; }
+
+        .handle-br { bottom: -10px; right: -10px; cursor: nwse-resize; }
+        .handle-br::after { border-bottom-width: 3.5px; border-right-width: 3.5px; border-bottom-right-radius: 8px; }
+
+        /* Edge Resize Pills */
+        .edge-pill {
+            background: rgba(16, 185, 129, 0.8);
+            border-radius: 99px;
+            pointer-events: none;
+        }
+        #roiBox.roi-math .edge-pill { background: rgba(56, 189, 248, 0.85); }
+        #roiBox.roi-frozen .edge-pill { background: rgba(245, 158, 11, 0.9); }
+
+        .handle-t { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); width: 48px; height: 24px; z-index: 24; display: flex; align-items: center; justify-content: center; cursor: ns-resize; }
+        .handle-b { position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%); width: 48px; height: 24px; z-index: 24; display: flex; align-items: center; justify-content: center; cursor: ns-resize; }
+        .handle-l { position: absolute; left: -12px; top: 50%; transform: translateY(-50%); width: 24px; height: 48px; z-index: 24; display: flex; align-items: center; justify-content: center; cursor: ew-resize; }
+        .handle-r { position: absolute; right: -12px; top: 50%; transform: translateY(-50%); width: 24px; height: 48px; z-index: 24; display: flex; align-items: center; justify-content: center; cursor: ew-resize; }
+
+        /* Subtle Scanning Laser */
+        @keyframes subtleScan {
+            0% { top: 4%; opacity: 0.15; }
+            50% { top: 94%; opacity: 0.65; }
+            100% { top: 4%; opacity: 0.15; }
+        }
+        .scan-line {
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            height: 1.5px;
+            background: linear-gradient(90deg, transparent, #34d399, #38bdf8, transparent);
+            animation: subtleScan 2.3s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        /* AR Interactive Badges over Camera ROI */
+        .ar-badge {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            z-index: 30;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 13px;
+            line-height: 1.25;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s;
+            backdrop-filter: blur(4px);
+            white-space: nowrap;
+        }
+        .ar-badge:active { transform: translate(-50%, -50%) scale(1.18); }
+        .ar-add { background: rgba(16, 185, 129, 0.88); color: #022c22; border: 1.5px solid #a7f3d0; }
+        .ar-sub { background: rgba(239, 68, 68, 0.9); color: #ffffff; border: 1.5px solid #fecaca; }
+        .ar-ign { background: rgba(51, 65, 85, 0.76); color: #cbd5e1; border: 1px dashed #94a3b8; text-decoration: line-through; opacity: 0.75; }
+        .ar-math { background: rgba(14, 165, 233, 0.88); color: #082f49; border: 1.5px solid #bae6fd; pointer-events: none; }
+
+        /* Visual Stacked Fraction Styling */
+        .v-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+            margin: 0 4px;
+            line-height: 1.05;
+        }
+        .v-frac-num {
+            padding: 0 4px 1px;
+            border-bottom: 1.8px solid currentColor;
+            font-weight: 800;
+        }
+        .v-frac-den {
+            padding: 1px 4px 0;
+            font-weight: 800;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes popAnim {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.13); }
+            100% { transform: scale(1); }
+        }
+        .pop-result { animation: popAnim 0.25s ease-out; }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 1. FULL-SCREEN LIVE CAMERA & VISUAL STAGE ================= -->
+    <div id="cameraStage" class="fixed inset-0 z-0 bg-slate-950 overflow-hidden">
+        <!-- Live Camera Video -->
+        <video id="cameraVideo" autoplay playsinline muted class="fixed inset-0 w-screen h-[100dvh] object-cover"></video>
+
+        <!-- Realistic Handwritten Arabic Math & Grades Demo / Uploaded Image Canvas -->
+        <canvas id="demoPaperCanvas" class="hidden fixed inset-0 w-screen h-[100dvh] object-cover"></canvas>
+
+        <!-- Frozen Frame Snapshot Canvas -->
+        <canvas id="frozenFrameCanvas" class="hidden fixed inset-0 w-screen h-[100dvh] object-cover pointer-events-none"></canvas>
+    </div>
+
+    <!-- Hidden File Input for Gallery Image Inspection -->
+    <input id="imageUploadInput" type="file" accept="image/*" class="hidden">
+
+    <!-- Offscreen Helper Canvases -->
+    <canvas id="cropCanvas" class="hidden"></canvas>
+    <canvas id="motionCanvas" width="44" height="44" class="hidden"></canvas>
+
+    <!-- ================= 2. SLIM FLOATING TOP BAR (44px Height) ================= -->
+    <header class="fixed top-2 inset-x-2 z-30 pointer-events-none">
+        <div class="slim-glass w-full h-[44px] px-2 rounded-2xl flex items-center justify-between gap-1 shadow-lg pointer-events-auto">
+
+            <!-- Right Group: Smart Mode Switcher (تلقائي | درجات | معادلات) -->
+            <div class="flex items-center bg-slate-900/80 p-0.5 rounded-xl border border-white/10 shrink-0">
+                <button data-mode="auto" class="mode-btn px-2 h-7 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 transition">
+                    تلقائي
+                </button>
+                <button data-mode="math" class="mode-btn px-2 h-7 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition">
+                    عمليات
+                </button>
+                <button data-mode="grades" class="mode-btn px-2 h-7 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition">
+                    درجات
+                </button>
+            </div>
+
+            <!-- Left Group: Compact 32x32 Utility Controls -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                <!-- Numeral Display Format Toggle (١٢٣ Arabic-Indic vs 123 Western) -->
+                <button id="numeralFmtBtn" title="تبديل عرض الأرقام: عربية مشرقية (١٢٣) / غربية (123)" class="px-2 h-8 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-black flex items-center justify-center shrink-0 active:scale-90 transition">
+                    ١٢٣
+                </button>
+
+                <!-- Toggle AR Overlay Badges Visibility (Eye Icon) -->
+                <button id="toggleArBtn" title="إظهار/إخفاء العلامات فوق الكاميرا" class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center justify-center shrink-0 active:scale-90 transition">
+                    <i id="arEyeIcon" class="ph-bold ph-eye text-base"></i>
+                </button>
+
+                <!-- Upload Image from Gallery -->
+                <button id="uploadImgBtn" title="فحص صورة من المعرض" class="w-8 h-8 rounded-xl bg-slate-800/85 text-slate-200 border border-white/10 flex items-center justify-center shrink-0 active:scale-90 transition">
+                    <i class="ph-bold ph-image text-base"></i>
+                </button>
+
+                <!-- Interactive Handwritten Demo Mode Toggle (🧪) -->
+                <button id="demoToggleBtn" title="نماذج خط يدوي تجريبية" class="w-8 h-8 rounded-xl bg-slate-800/85 text-amber-300 border border-amber-400/30 flex items-center justify-center shrink-0 active:scale-90 transition">
+                    <i class="ph-bold ph-flask text-base"></i>
+                </button>
+
+                <!-- Next Demo Sample (Shown when Demo Mode is active) -->
+                <button id="nextDemoBtn" title="النموذج التجريبي التالي" class="hidden px-2 h-8 rounded-xl bg-amber-500 text-slate-950 text-[11px] font-extrabold items-center gap-1 shrink-0 active:scale-90 transition">
+                    <i class="ph-bold ph-arrows-clockwise text-sm"></i>
+                    <span>التالي</span>
+                </button>
+
+                <!-- Switch Camera -->
+                <button id="switchCamBtn" title="تبديل الكاميرا أو العودة للبث الحي" class="w-8 h-8 rounded-xl bg-slate-800/85 text-slate-300 border border-white/10 flex items-center justify-center shrink-0 active:scale-90 transition">
+                    <i class="ph-bold ph-camera-rotate text-base"></i>
+                </button>
+
+                <!-- History Log Drawer -->
+                <button id="openHistoryBtn" title="السجل المحفوظ" class="relative w-8 h-8 rounded-xl bg-slate-800/85 text-slate-200 border border-white/10 flex items-center justify-center shrink-0 active:scale-90 transition">
+                    <i class="ph-bold ph-clipboard-text text-base"></i>
+                    <span id="historyBadgeCount" class="absolute -top-1 -left-1 min-w-[15px] h-[15px] px-1 rounded-full bg-indigo-500 text-[9px] font-black text-white flex items-center justify-center">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= 3. OPEN CAMERA WORKSPACE & FREE-TOUCH ROI FRAME (>78% Open View) ================= -->
+    <main id="workspaceArea" class="fixed inset-0 z-10 pointer-events-none">
+        <div id="roiBox" class="pointer-events-auto" style="left: 8%; top: 68px; width: 84%; height: 56%;">
+            <!-- Micro Top-Right Status Pill -->
+            <div class="absolute -top-6 right-1 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-950/85 border border-white/15 text-[10px] font-bold text-emerald-300 pointer-events-none shadow">
+                <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="statusLabel">وجّه الإطار للمعادلة أو الدرجات</span>
+            </div>
+
+            <!-- Micro Top-Left Quick ROI Shape Pills -->
+            <div class="absolute -top-6 left-1 flex items-center gap-1 pointer-events-auto">
+                <button data-shape="wide" class="shape-pill px-2 py-0.5 rounded-full bg-slate-950/80 border border-white/15 text-[9px] font-bold text-sky-300">أفقي للمعادلات</button>
+                <button data-shape="column" class="shape-pill px-2 py-0.5 rounded-full bg-slate-950/80 border border-white/15 text-[9px] font-bold text-slate-300">عمودي للدرجات</button>
+            </div>
+
+            <!-- Subtle Laser Scan Indicator -->
+            <div id="laserLine" class="scan-line"></div>
+
+            <!-- AR Floating Interactive Badges Container -->
+            <div id="arBadgesLayer" class="absolute inset-0 overflow-visible pointer-events-auto"></div>
+
+            <!-- 4 Corner Touch Resize Handles -->
+            <div data-handle="tl" class="roi-handle handle-tl"></div>
+            <div data-handle="tr" class="roi-handle handle-tr"></div>
+            <div data-handle="bl" class="roi-handle handle-bl"></div>
+            <div data-handle="br" class="roi-handle handle-br"></div>
+
+            <!-- 4 Side Edge Touch Resize Handles -->
+            <div data-handle="t" class="handle-t"><span class="edge-pill w-7 h-1"></span></div>
+            <div data-handle="b" class="handle-b"><span class="edge-pill w-7 h-1"></span></div>
+            <div data-handle="l" class="handle-l"><span class="edge-pill w-1 h-7"></span></div>
+            <div data-handle="r" class="handle-r"><span class="edge-pill w-1 h-7"></span></div>
+        </div>
+    </main>
+
+    <!-- Floating Mini Toast Notification -->
+    <div id="toastBanner" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200">
+        <div class="px-3.5 py-1.5 rounded-full bg-slate-900/95 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-xl flex items-center gap-1.5">
+            <i class="ph-fill ph-sparkle text-sm"></i>
+            <span id="toastText">تم التحديث</span>
+        </div>
+    </div>
+
+    <!-- ================= 4. COMPACT BOTTOM HUD (Dual Display: Math Expression OR Grades Breakdown) ================= -->
+    <footer class="fixed bottom-2 inset-x-2 z-30 pointer-events-none">
+        <div class="slim-glass rounded-2xl px-3 py-2 shadow-2xl pointer-events-auto">
+
+            <!-- Row 1: Dynamic Expression / Interactive Grade Chips Strip + Tools -->
+            <div class="flex items-center gap-1.5 pb-1.5 mb-1.5 border-b border-white/10">
+                <!-- Dynamic Content Strip -->
+                <div id="hudTopStrip" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[34px]">
+                    <span class="text-[11px] text-slate-300/85">يدعم العمليات والكسور اليدوية العربية (مثل <b class="text-sky-300">٣٠/٢٠ × ٢٠/٤٥ =</b>) وجمع الدرجات فوراً</span>
+                </div>
+
+                <!-- Steps / Edit Calculator Modal Trigger -->
+                <button id="openCalcEditBtn" title="خطوات الحل وتعديل العملية الحسابية" class="shrink-0 px-2.5 h-7 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] font-extrabold text-sky-300 flex items-center gap-1 active:scale-95 transition">
+                    <i class="ph-bold ph-calculator text-xs"></i>
+                    <span>خطوات / تعديل</span>
+                </button>
+
+                <!-- Immediate Force Rescan -->
+                <button id="rescanBtn" title="إعادة القراءة الآن" class="shrink-0 w-7 h-7 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 flex items-center justify-center active:scale-95">
+                    <i id="rescanIcon" class="ph-bold ph-arrows-clockwise text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Row 2: Final Result (Simplified Fraction + Decimal / Integer) & Freeze / Save Actions -->
+            <div class="flex items-center justify-between gap-2">
+                <!-- Right: Prominent Result Display -->
+                <div class="flex items-center gap-2.5 min-w-0 overflow-x-auto no-scrollbar">
+                    <!-- Primary Result (Exact Fraction or Total) -->
+                    <div id="primaryResultBox" class="text-3xl sm:text-4xl font-black tracking-tight text-emerald-400 leading-none flex items-center gap-1.5">
+                        <span id="primaryResultText">٠</span>
+                    </div>
+
+                    <!-- Secondary Result Pill (e.g., Decimal equivalent ≈ ٠٫٦٧ or count badge) -->
+                    <div id="secondaryResultBox" class="flex flex-col justify-center">
+                        <span id="secondaryBadge" class="text-[11px] font-extrabold text-sky-300 bg-sky-500/15 border border-sky-400/25 px-2 py-0.5 rounded-lg hidden"></span>
+                        <span id="modeSubLabel" class="text-[10px] font-bold text-slate-400">بانتظار المسح التلقائي</span>
+                    </div>
+                </div>
+
+                <!-- Left: Freeze & Save Buttons -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="freezeBtn" class="h-10 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-md active:scale-95 transition">
+                        <i id="freezeIcon" class="ph-fill ph-pause text-base"></i>
+                        <span id="freezeText">تثبيت</span>
+                    </button>
+
+                    <button id="saveResultBtn" class="h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm flex items-center gap-1 shadow-md active:scale-95 transition">
+                        <i class="ph-bold ph-plus text-sm"></i>
+                        <span>حفظ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================= 5. STEPS & INTERACTIVE MATH / GRADES EDITOR MODAL ================= -->
+    <div id="calcEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+        <div class="slim-glass w-full max-w-md rounded-3xl p-4 border border-slate-700 shadow-2xl flex flex-col max-h-[88dvh]">
+            <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                    <i class="ph-bold ph-math-operations text-sky-400 text-lg"></i>
+                    <span>تفاصيل الحل والتعديل اليدوي السريع</span>
+                </h3>
+                <button id="closeCalcEditBtn" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <!-- Solution Steps Explanation Box -->
+            <div id="stepsExplainBox" class="rounded-2xl bg-slate-900/90 border border-sky-500/25 p-3 mb-3 overflow-y-auto max-h-40 space-y-1.5 text-xs text-slate-200">
+                <p class="text-slate-400">ستظهر هنا خطوات تبسيط الكسور وحل المعادلة بالتفصيل...</p>
+            </div>
+
+            <!-- Editable Math Expression Input -->
+            <label class="text-[11px] font-bold text-slate-300 mb-1">تعديل المعادلة أو كتابة عملية حسابية (يدعم الكسور مثل (30/20)*(20/45)):</label>
+            <div class="flex items-center gap-1.5 mb-2.5">
+                <input id="exprInputEl" type="text" dir="ltr" placeholder="(30/20) * (20/45)" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sky-300 font-extrabold text-sm focus:outline-none focus:border-sky-400">
+                <button id="clearExprBtn" class="px-2.5 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold">مسح</button>
+            </div>
+
+            <!-- Quick Math Keypad (Supports Arabic/Western entry, Fractions, Roots, Powers) -->
+            <div class="grid grid-cols-5 gap-1.5 mb-3" dir="ltr">
+                <button data-key="(" class="calc-key h-9 rounded-xl bg-slate-800 text-sky-300 font-bold text-sm">(</button>
+                <button data-key=")" class="calc-key h-9 rounded-xl bg-slate-800 text-sky-300 font-bold text-sm">)</button>
+                <button data-key="^" class="calc-key h-9 rounded-xl bg-slate-800 text-sky-300 font-bold text-sm">xʸ</button>
+                <button data-key="sqrt(" class="calc-key h-9 rounded-xl bg-slate-800 text-sky-300 font-bold text-sm">√</button>
+                <button data-key="%" class="calc-key h-9 rounded-xl bg-slate-800 text-sky-300 font-bold text-sm">%</button>
+
+                <button data-key="7" class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">٧</button>
+                <button data-key="8" class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">٨</button>
+                <button data-key="9" class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">٩</button>
+                <button data-key="/" class="calc-key h-9 rounded-xl bg-indigo-500/25 text-indigo-300 font-extrabold text-sm">÷ / كسر</button>
+                <button data-key="BACK" class="calc-key h-9 rounded-xl bg-slate-800 text-amber-300 font-bold text-sm">⌫</button>
+
+                <button data-key="4" class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">٤</button>
+                <button data-key="5" class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">٥</button>
+                <button data-key="6" class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">٦</button>
+                <button data-key="*" class="calc-key h-9 rounded-xl bg-indigo-500/25 text-indigo-300 font-extrabold text-sm">×</button>
+                <button data-key="-" class="calc-key h-9 rounded-xl bg-indigo-500/25 text-indigo-300 font-extrabold text-sm">−</button>
+
+                <button data-key="1" class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">١</button>
+                <button data-key="2" class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">٢</button>
+                <button data-key="3" class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">٣</button>
+                <button data-key="+" class="calc-key h-9 rounded-xl bg-indigo-500/25 text-indigo-300 font-extrabold text-sm">+</button>
+                <button id="applyExprBtn" class="row-span-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm flex items-center justify-center">=</button>
+
+                <button data-key="0" class="calc-key col-span-2 h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">٠</button>
+                <button data-key="." class="calc-key h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm">.</button>
+                <button id="addAsGradeBtn" class="h-9 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-[10px]">+كدرجة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 6. SAVED HISTORY DRAWER ================= -->
+    <div id="historyDrawer" class="fixed inset-0 z-50 hidden flex-col justify-end bg-black/65 backdrop-blur-sm">
+        <div class="slim-glass w-full max-h-[75dvh] rounded-t-3xl p-4 flex flex-col border-t border-slate-700">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-1.5">
+                    <i class="ph-bold ph-clipboard-text text-indigo-400"></i>
+                    <span>سجل العمليات والأوراق المحفوظة</span>
+                </h3>
+                <button id="closeHistoryBtn" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <div id="historyListEl" class="flex-1 overflow-y-auto space-y-2 mb-3 min-h-[100px]">
+                <p class="text-center text-xs text-slate-400 py-6">لا توجد عناصر محفوظة بعد.</p>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-white/10">
+                <button id="copyLogBtn" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1">
+                    <i class="ph-bold ph-copy"></i>
+                    <span>نسخ السجل</span>
+                </button>
+                <button id="clearLogBtn" class="px-3.5 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-xs">
+                    مسح الكل
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 7. CORE ENGINE (EXACT FRACTION MATH + GEMINI ARABIC HANDWRITING VISION) ================= -->
+    <script>
+        // =========================================================================
+        // 1. CONFIGURATION & APPLICATION STATE
+        // =========================================================================
+        const apiKey = ""; // Runtime environment injects API key automatically
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+
+        const state = {
+            stream: null,
+            facingMode: "environment",
+            appMode: "auto", // 'auto' | 'math' | 'grades'
+            activeResultType: "none", // 'math' | 'grades' | 'none'
+            useArabicNumerals: true, // true => ٠١٢٣٤٥٦٧٨٩ , false => 0123456789
+            showArBadges: true,
+
+            // Visual source mode: 'camera' | 'demo' | 'upload'
+            sourceType: "camera",
+            demoIndex: 0,
+            uploadedImage: null,
+
+            isFrozen: false,
+            isScanning: false,
+
+            // Touch-resizable ROI rectangle
+            roi: { left: 0, top: 0, width: 0, height: 0 },
+            isDraggingRoi: false,
+
+            // Math Solver Result State
+            mathData: {
+                rawFormula: "",          // Standard ASCII math formula e.g. "(30/20)*(20/45)"
+                arabicDisplay: "",       // Display string from vision or parser
+                direction: "rtl",        // 'rtl' | 'ltr'
+                tokens: [],              // AR bounding boxes for recognized terms/fractions
+                exactFrac: null,         // { n: BigInt, d: BigInt } or null
+                decimalVal: null,        // Number
+                steps: []                // Array of Arabic explanation strings
+            },
+
+            // Grades Sum State
+            grades: [], // [{ id, value, mode: 'add'|'sub'|'ign', label, box: [ymin,xmin,ymax,xmax] }]
+            lastSignature: "",
+
+            // Motion & Auto-Stability Detection
+            prevMotionFrame: null,
+            stableTicks: 0,
+            ticksSinceLastScan: 0,
+            forceImmediateScan: false,
+
+            // Saved Log
+            history: []
+        };
+
+        // =========================================================================
+        // 2. ARABIC-INDIC NUMERAL CONVERTERS & FORMATTERS
+        // =========================================================================
+        const ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+
+        function normalizeToWesternDigits(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+                .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+                .replace(/٫/g, ".")
+                .replace(/،/g, ".")
+                .replace(/×/g, "*")
+                .replace(/÷/g, "/")
+                .replace(/−/g, "-");
+        }
+
+        function formatNum(val, maxDecimals = 3) {
+            if (val === null || val === undefined || Number.isNaN(val)) return "—";
+            let str;
+            if (typeof val === "bigint") {
+                str = val.toString();
+            } else if (typeof val === "number") {
+                const rounded = Math.round(val * Math.pow(10, maxDecimals)) / Math.pow(10, maxDecimals);
+                str = String(rounded);
+            } else {
+                str = String(val);
+            }
+
+            if (!state.useArabicNumerals) return str;
+            const isNeg = str.startsWith("-");
+            const clean = isNeg ? str.slice(1) : str;
+            const converted = clean
+                .replace(/\d/g, d => ARABIC_DIGITS[Number(d)])
+                .replace(/\./g, "٫");
+            return isNeg ? `${converted}-` : converted; // Proper RTL minus display or prefix
+        }
+
+        function formatNumberClean(val, maxDecimals = 3) {
+            if (val === null || val === undefined || Number.isNaN(val)) return "—";
+            let str;
+            if (typeof val === "bigint") {
+                str = val.toString();
+            } else if (typeof val === "number") {
+                const rounded = Math.round(val * Math.pow(10, maxDecimals)) / Math.pow(10, maxDecimals);
+                str = String(rounded);
+            } else {
+                str = String(val);
+            }
+            if (!state.useArabicNumerals) return str;
+            return str
+                .replace(/\d/g, d => ARABIC_DIGITS[Number(d)])
+                .replace(/\./g, "٫");
+        }
+
+        // =========================================================================
+        // 3. EXACT RATIONAL (FRACTION) & GENERAL ARITHMETIC PARSER ENGINE
+        //    Solves fractions like (30/20)*(20/45) => exact 2/3 + decimal 0.667,
+        //    plus +, -, *, /, ^, sqrt(), %, parentheses, and generates steps!
+        // =========================================================================
+        function gcdBig(a, b) {
+            a = a < 0n ? -a : a;
+            b = b < 0n ? -b : b;
+            while (b !== 0n) {
+                const t = b;
+                b = a % b;
+                a = t;
+            }
+            return a === 0n ? 1n : a;
+        }
+
+        class Rational {
+            constructor(n, d = 1n) {
+                if (d === 0n) throw new Error("القسمة على صفر غير معرفة");
+                if (d < 0n) { n = -n; d = -d; }
+                const g = gcdBig(n, d);
+                this.n = n / g;
+                this.d = d / g;
+            }
+
+            static fromNumber(num) {
+                if (Number.isInteger(num)) return new Rational(BigInt(num), 1n);
+                const s = num.toFixed(6).replace(/0+$/, "");
+                const parts = s.split(".");
+                if (parts.length === 1 || parts[1] === "") return new Rational(BigInt(parts[0]), 1n);
+                const decLen = parts[1].length;
+                const den = BigInt(Math.pow(10, decLen));
+                const sign = parts[0].startsWith("-") ? -1n : 1n;
+                const whole = BigInt(Math.abs(parseInt(parts[0] || "0", 10)));
+                const frac = BigInt(parseInt(parts[1], 10));
+                return new Rational(sign * (whole * den + frac), den);
+            }
+
+            add(o) { return new Rational(this.n * o.d + o.n * this.d, this.d * o.d); }
+            sub(o) { return new Rational(this.n * o.d - o.n * this.d, this.d * o.d); }
+            mul(o) { return new Rational(this.n * o.n, this.d * o.d); }
+            div(o) {
+                if (o.n === 0n) throw new Error("القسمة على صفر");
+                return new Rational(this.n * o.d, this.d * o.n);
+            }
+            toNumber() { return Number(this.n) / Number(this.d); }
+        }
+
+        // Tokenizer & Shunting-Yard / Recursive Descent Evaluator supporting Exact Rational Math
+        function evaluateMathExpression(rawExpr) {
+            const cleaned = normalizeToWesternDigits(rawExpr)
+                .replace(/=/g, "")
+                .replace(/\s+/g, "");
+
+            if (!cleaned) throw new Error("معادلة فارغة");
+
+            // Tokenize numbers, operators, parentheses, sqrt
+            const tokens = [];
+            let i = 0;
+            while (i < cleaned.length) {
+                const ch = cleaned[i];
+                if (/\d|\./.test(ch)) {
+                    let numStr = "";
+                    while (i < cleaned.length && /[\d.]/.test(cleaned[i])) {
+                        numStr += cleaned[i++];
+                    }
+                    // Handle percentage right after number e.g. 25% => (25/100)
+                    if (i < cleaned.length && cleaned[i] === "%") {
+                        i++;
+                        const r = Rational.fromNumber(parseFloat(numStr)).div(new Rational(100n, 1n));
+                        tokens.push({ type: "rat", val: r });
+                    } else {
+                        tokens.push({ type: "rat", val: Rational.fromNumber(parseFloat(numStr)) });
+                    }
+                } else if (cleaned.slice(i, i + 4).toLowerCase() === "sqrt") {
+                    tokens.push({ type: "func", val: "sqrt" });
+                    i += 4;
+                } else if (ch === "√") {
+                    tokens.push({ type: "func", val: "sqrt" });
+                    i++;
+                } else if ("+-*/^()".includes(ch)) {
+                    // Handle implicit multiplication like 2(3) or (1/2)(3/4)
+                    if (ch === "(" && tokens.length > 0) {
+                        const prev = tokens[tokens.length - 1];
+                        if (prev.type === "rat" || (prev.type === "paren" && prev.val === ")")) {
+                            tokens.push({ type: "op", val: "*" });
+                        }
+                    }
+                    tokens.push({ type: (ch === "(" || ch === ")") ? "paren" : "op", val: ch });
+                    i++;
+                } else {
+                    i++;
+                }
+            }
+
+            let pos = 0;
+            let usedIrrational = false;
+
+            function peek() { return tokens[pos]; }
+            function consume() { return tokens[pos++]; }
+
+            function parseAddSub() {
+                let left = parseMulDiv();
+                while (peek() && peek().type === "op" && (peek().val === "+" || peek().val === "-")) {
+                    const op = consume().val;
+                    const right = parseMulDiv();
+                    left = op === "+" ? left.add(right) : left.sub(right);
+                }
+                return left;
+            }
+
+            function parseMulDiv() {
+                let left = parsePower();
+                while (peek() && peek().type === "op" && (peek().val === "*" || peek().val === "/")) {
+                    const op = consume().val;
+                    const right = parsePower();
+                    left = op === "*" ? left.mul(right) : left.div(right);
+                }
+                return left;
+            }
+
+            function parsePower() {
+                let base = parseUnary();
+                if (peek() && peek().type === "op" && peek().val === "^") {
+                    consume();
+                    const exp = parsePower();
+                    const expNum = exp.toNumber();
+                    if (Number.isInteger(expNum) && Math.abs(expNum) <= 12) {
+                        const eBig = BigInt(Math.abs(expNum));
+                        let rn = base.n ** eBig;
+                        let rd = base.d ** eBig;
+                        base = expNum >= 0 ? new Rational(rn, rd) : new Rational(rd, rn);
+                    } else {
+                        usedIrrational = true;
+                        base = Rational.fromNumber(Math.pow(base.toNumber(), expNum));
+                    }
+                }
+                return base;
+            }
+
+            function parseUnary() {
+                if (peek() && peek().type === "op" && peek().val === "-") {
+                    consume();
+                    return new Rational(-1n, 1n).mul(parseUnary());
+                }
+                if (peek() && peek().type === "op" && peek().val === "+") {
+                    consume();
+                    return parseUnary();
+                }
+                if (peek() && peek().type === "func" && peek().val === "sqrt") {
+                    consume();
+                    const inner = parsePrimary();
+                    const val = Math.sqrt(inner.toNumber());
+                    if (Number.isNaN(val)) throw new Error("جذر لعدد سالب");
+                    const sn = Math.sqrt(Number(inner.n));
+                    const sd = Math.sqrt(Number(inner.d));
+                    if (Number.isInteger(sn) && Number.isInteger(sd)) {
+                        return new Rational(BigInt(sn), BigInt(sd));
+                    }
+                    usedIrrational = true;
+                    return Rational.fromNumber(val);
+                }
+                return parsePrimary();
+            }
+
+            function parsePrimary() {
+                const t = peek();
+                if (!t) throw new Error("تعبير غير مكتمل");
+                if (t.type === "paren" && t.val === "(") {
+                    consume();
+                    const expr = parseAddSub();
+                    if (peek() && peek().type === "paren" && peek().val === ")") consume();
+                    return expr;
+                }
+                if (t.type === "rat") {
+                    consume();
+                    return t.val;
+                }
+                throw new Error("رمز غير متوقع");
+            }
+
+            const finalRat = parseAddSub();
+            const decimalVal = finalRat.toNumber();
+
+            // Check if denominator is clean enough to display as a meaningful exact fraction
+            const showAsFraction = !usedIrrational && finalRat.d > 1n && finalRat.d <= 10000n;
+
+            return {
+                exactFrac: showAsFraction ? { n: finalRat.n, d: finalRat.d } : null,
+                isInteger: finalRat.d === 1n && !usedIrrational,
+                intVal: finalRat.d === 1n ? finalRat.n : null,
+                decimalVal,
+                cleanedFormula: cleaned
+            };
+        }
+
+        // Convert formula like (30/20)*(20/45) into rich HTML with stacked fractions
+        function renderPrettyFormulaHTML(formula, dir = "rtl") {
+            const norm = normalizeToWesternDigits(formula).replace(/\s+/g, "");
+            if (!norm) return "";
+
+            // Match parenthesized fractions (A/B) or standalone A/B terms
+            const fracRegex = /\((\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)/g;
+
+            // Split into visual parts so RTL or LTR order matches how the user wrote it on paper!
+            // If written RTL like ٣٠/٢٠ × ٢٠/٤٥ =, tokens from right to left are first term, operator, second term
+            let html = "";
+            let lastIdx = 0;
+            const segments = [];
+
+            let match;
+            while ((match = fracRegex.exec(norm)) !== null) {
+                if (match.index > lastIdx) {
+                    segments.push({ kind: "text", raw: norm.slice(lastIdx, match.index) });
+                }
+                const num = match[1] || match[3];
+                const den = match[2] || match[4];
+                segments.push({ kind: "frac", num, den });
+                lastIdx = fracRegex.lastIndex;
+            }
+            if (lastIdx < norm.length) {
+                segments.push({ kind: "text", raw: norm.slice(lastIdx) });
+            }
+
+            const renderSeg = (seg) => {
+                if (seg.kind === "frac") {
+                    return `<span class="v-frac text-sky-300"><span class="v-frac-num">${formatNumberClean(seg.num)}</span><span class="v-frac-den">${formatNumberClean(seg.den)}</span></span>`;
+                }
+                // Format operators & numbers
+                let txt = seg.raw
+                    .replace(/\*/g, " × ")
+                    .replace(/\//g, " ÷ ")
+                    .replace(/\+/g, " + ")
+                    .replace(/-/g, " − ")
+                    .replace(/\^/g, "^");
+                txt = txt.replace(/\d+(?:\.\d+)?/g, m => formatNumberClean(m));
+                return `<span class="mx-0.5 font-extrabold text-slate-100">${txt}</span>`;
+            };
+
+            html = segments.map(renderSeg).join("");
+            return `<div class="inline-flex items-center flex-nowrap whitespace-nowrap text-xs sm:text-sm" dir="${dir}">${html}<span class="mx-1.5 text-emerald-400 font-black">=</span></div>`;
+        }
+
+        function renderStackedFractionHTML(nBig, dBig, sizeClass = "text-xl sm:text-2xl") {
+            const isNeg = nBig < 0n;
+            const absN = isNeg ? -nBig : nBig;
+            return `<span class="inline-flex items-center gap-1 ${sizeClass}" dir="ltr">
+                ${isNeg ? '<span class="text-rose-400 font-black">−</span>' : ''}
+                <span class="v-frac">
+                    <span class="v-frac-num">${formatNumberClean(absN)}</span>
+                    <span class="v-frac-den">${formatNumberClean(dBig)}</span>
+                </span>
+            </span>`;
+        }
+
+        // =========================================================================
+        // 4. REALISTIC ARABIC HANDWRITING DEMO SHEETS (Includes exact ٣٠/٢٠ × ٢٠/٤٥ =)
+        // =========================================================================
+        const DEMO_SAMPLES = [
+            {
+                name: "نموذج ١: ضرب كسور عربية يدوية (٣٠/٢٠ × ٢٠/٤٥ =)",
+                kind: "handwritten_rtl_fractions"
+            },
+            {
+                name: "نموذج ٢: عمليات حسابية مركبة بالخط اليدوي العربي",
+                kind: "handwritten_arabic_mixed_ops"
+            },
+            {
+                name: "نموذج ٣: ورقة جمع درجات امتحان يدوية",
+                kind: "handwritten_exam_grades"
+            }
+        ];
+
+        function drawDemoCanvas() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const dpr = window.devicePixelRatio || 1;
+            const canvas = document.getElementById("demoPaperCanvas");
+            canvas.width = vw * dpr;
+            canvas.height = vh * dpr;
+
+            const ctx = canvas.getContext("2d");
+            ctx.scale(dpr, dpr);
+
+            // Warm realistic paper background
+            const grad = ctx.createLinearGradient(0, 0, vw, vh);
+            grad.addColorStop(0, "#e7e9ec");
+            grad.addColorStop(0.5, "#dfe3e8");
+            grad.addColorStop(1, "#cfd5dc");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, vw, vh);
+
+            const sample = DEMO_SAMPLES[state.demoIndex];
+
+            // Small non-intrusive label near top paper edge outside ROI
+            ctx.fillStyle = "#475569";
+            ctx.font = "bold 12px Cairo, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(sample.name, vw / 2, 58);
+
+            const cx = vw / 2;
+            const cy = vh * 0.36;
+
+            if (sample.kind === "handwritten_rtl_fractions") {
+                // Draws authentic blue ballpoint pen handwriting matching the user's photo:
+                // Right-to-Left:  (٣٠ / ٢٠)  ×  (٢٠ / ٤٥)  =
+                // Featuring:
+                // - ٣ with wavy teeth + dot zero (.) => ٣٠
+                // - Angular '<' shaped ٢ + dot zero (.) => ٢٠
+                // - Multiplication cross ×
+                // - Angular '<' shaped ٢ + dot zero (.) => ٢٠
+                // - Looped cursive Arabic ٤ + circular ring ٥ => ٤٥
+                // - Equals sign '=' on the far left!
+                ctx.save();
+                ctx.strokeStyle = "#1d4ed8";
+                ctx.fillStyle = "#1d4ed8";
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+
+                const scale = Math.min(1.15, Math.max(0.75, vw / 410));
+                ctx.translate(cx, cy);
+                ctx.scale(scale, scale);
+
+                // --- RIGHT FRACTION: ٣٠ over ٢٠ ---
+                const rx = 105;
+                // Numerator ٣٠: wavy ٣ + dot ٠
+                ctx.lineWidth = 3.2;
+                ctx.beginPath();
+                ctx.moveTo(rx - 12, -56);
+                ctx.quadraticCurveTo(rx - 7, -42, rx - 2, -53);
+                ctx.quadraticCurveTo(rx + 4, -42, rx + 10, -56);
+                ctx.quadraticCurveTo(rx + 12, -34, rx - 4, -28);
+                ctx.stroke();
+                // Dot zero ٠ next to ٣
+                ctx.beginPath();
+                ctx.arc(rx + 22, -38, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Fraction horizontal bar
+                ctx.beginPath();
+                ctx.moveTo(rx - 26, -12);
+                ctx.lineTo(rx + 34, -14);
+                ctx.stroke();
+
+                // Denominator ٢٠: '<' shaped ٢ + dot ٠
+                ctx.beginPath();
+                ctx.moveTo(rx + 5, 8);
+                ctx.lineTo(rx - 12, 18);
+                ctx.lineTo(rx + 6, 26);
+                ctx.stroke();
+                // Dot zero ٠
+                ctx.beginPath();
+                ctx.arc(rx + 20, 22, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // --- CENTER MULTIPLICATION: × ---
+                ctx.beginPath();
+                ctx.moveTo(14, -24);
+                ctx.lineTo(34, 4);
+                ctx.moveTo(32, -26);
+                ctx.lineTo(14, 6);
+                ctx.stroke();
+
+                // --- LEFT FRACTION: ٢٠ over ٤٥ ---
+                const lx = -55;
+                // Numerator ٢٠: '<' shaped ٢ + dot ٠
+                ctx.beginPath();
+                ctx.moveTo(lx + 4, -56);
+                ctx.lineTo(lx - 18, -42);
+                ctx.lineTo(lx + 6, -32);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(lx + 20, -37, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Fraction horizontal bar
+                ctx.beginPath();
+                ctx.moveTo(lx - 34, -12);
+                ctx.lineTo(lx + 36, -13);
+                ctx.stroke();
+
+                // Denominator ٤٥: Cursive looped Arabic ٤ + circular ring ٥
+                // Looped handwritten ٤ (angled stem + bottom loop)
+                ctx.beginPath();
+                ctx.moveTo(lx - 6, 6);
+                ctx.lineTo(lx - 18, 22);
+                ctx.quadraticCurveTo(lx - 22, 34, lx - 10, 34);
+                ctx.quadraticCurveTo(lx - 2, 32, lx - 6, 23);
+                ctx.quadraticCurveTo(lx - 14, 19, lx - 22, 27);
+                ctx.stroke();
+
+                // Circular ring ٥ next to ٤
+                ctx.beginPath();
+                ctx.ellipse(lx + 14, 23, 8, 9, 0.2, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // --- FAR LEFT EQUALS SIGN: = ---
+                ctx.beginPath();
+                ctx.moveTo(-148, -18);
+                ctx.lineTo(-114, -18);
+                ctx.moveTo(-152, -6);
+                ctx.lineTo(-112, -7);
+                ctx.stroke();
+
+                ctx.restore();
+            } else if (sample.kind === "handwritten_arabic_mixed_ops") {
+                // Handwritten RTL Arabic expression: (١٥ + ٢٥) ÷ ٥ =
+                ctx.save();
+                ctx.fillStyle = "#1e3a8a";
+                ctx.font = "800 38px Cairo, sans-serif";
+                ctx.textAlign = "center";
+                ctx.translate(cx, cy);
+                ctx.rotate(-0.02);
+                ctx.fillText("= ٥ ÷ (٢٥ + ١٥)", 0, 10);
+                ctx.restore();
+            } else {
+                // Handwritten Exam Grades Column
+                const grades = [
+                    { q: "س١:", val: "١٤٫٥", yOff: -100 },
+                    { q: "س٢:", val: "١٨", yOff: -35 },
+                    { q: "خصم:", val: "-٢", yOff: 30 },
+                    { q: "س٣:", val: "١٥٫٥", yOff: 95 }
+                ];
+                grades.forEach((g, idx) => {
+                    ctx.save();
+                    ctx.translate(cx, cy + g.yOff);
+                    ctx.fillStyle = "#64748b";
+                    ctx.font = "bold 16px Cairo, sans-serif";
+                    ctx.textAlign = "right";
+                    ctx.fillText(g.q, 115, 6);
+
+                    ctx.fillStyle = g.val.startsWith("-") ? "#e11d48" : "#dc2626";
+                    ctx.font = "900 32px Cairo, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText(g.val, 0, 10);
+
+                    ctx.strokeStyle = "rgba(220, 38, 38, 0.4)";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, 42, 22, idx % 2 ? 0.05 : -0.05, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+            }
+        }
+
+        // =========================================================================
+        // 5. SUBTLE AUDIO & TOAST FEEDBACK
+        // =========================================================================
+        let synth = null;
+        function playFeedbackTone(type = "ok") {
+            try {
+                if (Tone.context.state !== "running") Tone.context.resume();
+                if (!synth) {
+                    synth = new Tone.Synth({
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.005, decay: 0.08, sustain: 0.02, release: 0.12 }
+                    }).toDestination();
+                    synth.volume.value = -13;
+                }
+                if (type === "ok") synth.triggerAttackRelease("A5", "32n");
+                else if (type === "toggle") synth.triggerAttackRelease("E5", "32n");
+                else if (type === "freeze") synth.triggerAttackRelease("C5", "16n");
+            } catch (_) {}
+        }
+
+        function showToast(msg) {
+            const banner = document.getElementById("toastBanner");
+            document.getElementById("toastText").textContent = msg;
+            banner.classList.remove("opacity-0");
+            banner.classList.add("opacity-100");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                banner.classList.remove("opacity-100");
+                banner.classList.add("opacity-0");
+            }, 2000);
+        }
+
+        function setStatus(stateKind, text) {
+            const dot = document.getElementById("statusDot");
+            const label = document.getElementById("statusLabel");
+            label.textContent = text;
+            if (stateKind === "scanning") {
+                dot.className = "w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping";
+            } else if (stateKind === "moving") {
+                dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
+            } else if (stateKind === "frozen") {
+                dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
+            } else if (stateKind === "done") {
+                dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+            } else {
+                dot.className = "w-1.5 h-1.5 rounded-full bg-slate-400";
+            }
+        }
+
+        // =========================================================================
+        // 6. TOUCH-RESIZABLE & DRAGGABLE ROI FRAME
+        // =========================================================================
+        const roiBox = document.getElementById("roiBox");
+
+        function applyRoiShape(shape) {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const topSafe = 64;
+            const bottomSafe = 122;
+            const availH = Math.max(170, vh - topSafe - bottomSafe);
+
+            let w, h;
+            if (shape === "column") {
+                w = Math.min(vw * 0.52, 270);
+                h = availH * 0.88;
+            } else {
+                // Wide rectangle ideal for horizontal math equations & fractions
+                w = Math.min(vw * 0.88, 520);
+                h = Math.min(availH * 0.62, 290);
+            }
+
+            state.roi = {
+                width: Math.round(w),
+                height: Math.round(h),
+                left: Math.round((vw - w) / 2),
+                top: Math.round(topSafe + (availH - h) / 2)
+            };
+            syncRoiStyles();
+            state.forceImmediateScan = true;
+        }
+
+        function syncRoiStyles() {
+            roiBox.style.left = `${state.roi.left}px`;
+            roiBox.style.top = `${state.roi.top}px`;
+            roiBox.style.width = `${state.roi.width}px`;
+            roiBox.style.height = `${state.roi.height}px`;
+        }
+
+        function initRoiTouch() {
+            let dragMode = null;
+            let sx = 0, sy = 0;
+            let initRect = null;
+
+            const onDown = (e) => {
+                if (e.target.closest(".ar-badge") || e.target.closest(".shape-pill")) return;
+                const handle = e.target.closest("[data-handle]");
+                dragMode = handle ? handle.getAttribute("data-handle") : "move";
+                sx = e.clientX;
+                sy = e.clientY;
+                initRect = { ...state.roi };
+                state.isDraggingRoi = true;
+                roiBox.setPointerCapture(e.pointerId);
+                e.stopPropagation();
+            };
+
+            const onMove = (e) => {
+                if (!dragMode || !initRect) return;
+                const dx = e.clientX - sx;
+                const dy = e.clientY - sy;
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const minW = 90, minH = 80;
+                const minTop = 54, maxBot = vh - 114;
+
+                let { left, top, width, height } = initRect;
+
+                if (dragMode === "move") {
+                    left = Math.max(6, Math.min(vw - width - 6, left + dx));
+                    top = Math.max(minTop, Math.min(maxBot - height, top + dy));
+                } else {
+                    if (dragMode.includes("l")) {
+                        const nl = Math.max(6, Math.min(left + width - minW, left + dx));
+                        width += (left - nl);
+                        left = nl;
+                    }
+                    if (dragMode.includes("r")) {
+                        width = Math.max(minW, Math.min(vw - left - 6, width + dx));
+                    }
+                    if (dragMode.includes("t")) {
+                        const nt = Math.max(minTop, Math.min(top + height - minH, top + dy));
+                        height += (top - nt);
+                        top = nt;
+                    }
+                    if (dragMode.includes("b")) {
+                        height = Math.max(minH, Math.min(maxBot - top, height + dy));
+                    }
+                }
+
+                state.roi = {
+                    left: Math.round(left),
+                    top: Math.round(top),
+                    width: Math.round(width),
+                    height: Math.round(height)
+                };
+                syncRoiStyles();
+            };
+
+            const onUp = (e) => {
+                if (!dragMode) return;
+                dragMode = null;
+                state.isDraggingRoi = false;
+                try { roiBox.releasePointerCapture(e.pointerId); } catch (_) {}
+                if (!state.isFrozen) state.forceImmediateScan = true;
+            };
+
+            roiBox.addEventListener("pointerdown", onDown);
+            roiBox.addEventListener("pointermove", onMove);
+            roiBox.addEventListener("pointerup", onUp);
+            roiBox.addEventListener("pointercancel", onUp);
+        }
+
+        // =========================================================================
+        // 7. CAMERA STREAM, GALLERY UPLOAD & DEMO SWITCHING
+        // =========================================================================
+        const videoEl = document.getElementById("cameraVideo");
+        const demoCanvas = document.getElementById("demoPaperCanvas");
+        const frozenCanvas = document.getElementById("frozenFrameCanvas");
+
+        async function startLiveCamera() {
+            stopCameraStream();
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: {
+                        facingMode: { ideal: state.facingMode },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    }
+                });
+                state.stream = stream;
+                state.sourceType = "camera";
+                videoEl.srcObject = stream;
+                videoEl.classList.remove("hidden");
+                demoCanvas.classList.add("hidden");
+                document.getElementById("nextDemoBtn").classList.add("hidden");
+                document.getElementById("nextDemoBtn").classList.remove("flex");
+                setStatus("idle", "وجّه الإطار للمعادلة أو الدرجات");
+                state.forceImmediateScan = true;
+            } catch (err) {
+                startDemoMode(true);
+            }
+        }
+
+        function stopCameraStream() {
+            if (state.stream) {
+                state.stream.getTracks().forEach(t => t.stop());
+                state.stream = null;
+            }
+        }
+
+        function startDemoMode(isFallback = false) {
+            stopCameraStream();
+            state.sourceType = "demo";
+            videoEl.classList.add("hidden");
+            demoCanvas.classList.remove("hidden");
+            const nextBtn = document.getElementById("nextDemoBtn");
+            nextBtn.classList.remove("hidden");
+            nextBtn.classList.add("flex");
+            drawDemoCanvas();
+            if (isFallback) showToast("تم تفعيل النموذج اليدوي التجريبي (لا توجد كاميرا)");
+            state.forceImmediateScan = true;
+        }
+
+        function renderUploadedImageToCanvas(img) {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const dpr = window.devicePixelRatio || 1;
+            demoCanvas.width = vw * dpr;
+            demoCanvas.height = vh * dpr;
+
+            const ctx = demoCanvas.getContext("2d");
+            ctx.scale(dpr, dpr);
+            ctx.fillStyle = "#020617";
+            ctx.fillRect(0, 0, vw, vh);
+
+            // Draw image contained cleanly inside central open workspace so user can frame any part
+            const availTop = 52;
+            const availBot = vh - 118;
+            const availH = availBot - availTop;
+            const imgRatio = img.width / img.height;
+            const boxRatio = vw / availH;
+
+            let dw, dh, dx, dy;
+            if (imgRatio > boxRatio) {
+                dw = vw * 0.96;
+                dh = dw / imgRatio;
+            } else {
+                dh = availH * 0.96;
+                dw = dh * imgRatio;
+            }
+            dx = (vw - dw) / 2;
+            dy = availTop + (availH - dh) / 2;
+            ctx.drawImage(img, dx, dy, dw, dh);
+        }
+
+        // =========================================================================
+        // 8. ROI CROPPING & AUTO-STABILITY DETECTION
+        // =========================================================================
+        const cropCanvas = document.getElementById("cropCanvas");
+        const motionCanvas = document.getElementById("motionCanvas");
+
+        function captureRoiCanvas() {
+            const source = state.isFrozen ? frozenCanvas : (state.sourceType === "camera" ? videoEl : demoCanvas);
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+
+            const srcW = (source === videoEl) ? videoEl.videoWidth : source.width;
+            const srcH = (source === videoEl) ? videoEl.videoHeight : source.height;
+            if (!srcW || !srcH) return null;
+
+            const screenRatio = vw / vh;
+            const srcRatio = srcW / srcH;
+
+            let renderW, renderH, offX, offY;
+            if (srcRatio > screenRatio) {
+                renderH = vh;
+                renderW = vh * srcRatio;
+                offX = (renderW - vw) / 2;
+                offY = 0;
+            } else {
+                renderW = vw;
+                renderH = vw / srcRatio;
+                offX = 0;
+                offY = (renderH - vh) / 2;
+            }
+
+            const scaleX = srcW / renderW;
+            const scaleY = srcH / renderH;
+
+            const sx = Math.max(0, (state.roi.left + offX) * scaleX);
+            const sy = Math.max(0, (state.roi.top + offY) * scaleY);
+            const sw = Math.min(srcW - sx, state.roi.width * scaleX);
+            const sh = Math.min(srcH - sy, state.roi.height * scaleY);
+
+            if (sw < 20 || sh < 20) return null;
+
+            const maxDim = 800; // High clarity for small Arabic dot zeros (٠) & fraction bars
+            let outW = sw, outH = sh;
+            if (Math.max(sw, sh) > maxDim) {
+                const r = maxDim / Math.max(sw, sh);
+                outW = Math.round(sw * r);
+                outH = Math.round(sh * r);
+            }
+
+            cropCanvas.width = outW;
+            cropCanvas.height = outH;
+            const ctx = cropCanvas.getContext("2d");
+            ctx.drawImage(source, sx, sy, sw, sh, 0, 0, outW, outH);
+            return cropCanvas;
+        }
+
+        function computeMotionScore(cropped) {
+            const ctx = motionCanvas.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(cropped, 0, 0, 44, 44);
+            const data = ctx.getImageData(0, 0, 44, 44).data;
+
+            if (!state.prevMotionFrame) {
+                state.prevMotionFrame = new Uint8ClampedArray(data);
+                return 0;
+            }
+
+            let sumDiff = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                const g1 = data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+                const g2 = state.prevMotionFrame[i] * 0.3 + state.prevMotionFrame[i + 1] * 0.59 + state.prevMotionFrame[i + 2] * 0.11;
+                sumDiff += Math.abs(g1 - g2);
+            }
+            state.prevMotionFrame.set(data);
+            return sumDiff / (44 * 44);
+        }
+
+        // =========================================================================
+        // 9. GEMINI MULTIMODAL VISION ENGINE (Specialized for Handwritten Arabic Math & Grades)
+        // =========================================================================
+        async function analyzeRoiWithGemini(cropped) {
+            if (state.isScanning) return;
+            state.isScanning = true;
+            document.getElementById("rescanIcon").classList.add("animate-spin");
+            setStatus("scanning", "جاري قراءة الخط اليدوي...");
+
+            try {
+                const base64Jpeg = cropped.toDataURL("image/jpeg", 0.82).split(",")[1];
+
+                const modeDirective = state.appMode === "math"
+                    ? "المستخدم اختار وضع (عمليات ومعادلات): عامل الأرقام والكسور داخل الصورة كعملية حسابية واستخرج صيغتها الرياضية."
+                    : state.appMode === "grades"
+                    ? "المستخدم اختار وضع (جمع درجات): استخرج كل درجة امتحان منفصلة لقائمة الجمع/الطرح."
+                    : "الوضع (تلقائي ذكي): إذا احتوت الصورة على عملية حسابية (مثل +, -, ×, ÷, =, كسر بسط ومقام مع عملية ضرب أو جمع أو قسمة أو طرح، أقواس، جذر، أس) فاجعل detectedType يساوي 'math'. أما إذا كانت مجرد أرقام أو درجات امتحان منفصلة بدون عمليات بينها فاجعل detectedType يساوي 'grades'.";
+
+                const systemInstruction = `أنت خبير متخصص في قراءة الخط اليدوي العربي المشرقي (الرقعة والنسخ اليدوي) والرياضيات ودرجات الامتحانات من الصور بدقة فائقة.
+
+${modeDirective}
+
+دليل قراءة الأرقام العربية المشرقية المكتوبة بخط اليد الواقعي (مهم جداً جداً):
+1. الصفر العربي (٠ = 0): يُكتب باليد على شكل نقطة صغيرة (.) بجانب الرقم! مثلاً: رمز (<) وبجانبه نقطة عن يمينه (.<) هو الرقم ٢٠ (20)، ورمز (٣) وبجانبه نقطة عن يمينه (.٣) هو الرقم ٣٠ (30). إياك أن تخلط بين الصفر النقطي وبين العلامة العشرية أو تتجاهل النقطة فتقرأ ٢٠ كأنها ٢! انظر لمكان النقطة وتناسق الكسور (مثلاً ٣٠ على ٢٠ ضرب ٢٠ على ٤٥).
+2. الخمسة العربية (٥ = 5): تُكتب باليد على شكل دائرة أو حلقة بيضاوية مغلقة تشبه الحرف الإنجليزي (o أو 0). عندما تكون الأرقام في الصورة عربية مشرقية (توجد ٢ أو ٣ أو ٤ أو نقطة صفر ٠)، فإن الحلقة الدائرية (o) هي الرقم خمسة (5) وليست صفراً إنجليزياً!
+3. الاثنان العربية (٢ = 2): كثيراً ما تُكتب باليد السريعة كزاوية حادة مفتوحة لليمين تشبه علامة أصغر (<) أو قوس حاد مع ساق صغيرة.
+4. الثلاثة العربية (٣ = 3): تُكتب بأسنان علوية مموجة (تشبه w صغيرة مع ذيل نازل).
+5. الأربعة العربية اليدوية (٤ = 4): في خط الرقعة والكتابة اليدوية السريعة قد تُكتب متصلة بحلقة سفلية تشبه (४ أو حرف ع مقلوب أو خط مائل ينتهي بعقدة/حلقة سفلية مثل الرقم ٤ في ٤٥ المكتوب كخط مائل بحلقة بجانبه دائرة الخمسة ٥ -> 45). انتبه جيداً ولا تقرأ الأربعة اليدوية ذات الحلقة كأنها 6 أو b!
+6. الستة (٦ = 6)، السبعة (٧ = 7 على شكل V)، الثمانية (٨ = 8 على شكل ^)، التسعة (٩ = 9)، الواحد (١ = 1 خط عمودي).
+7. ادعم أيضاً الأرقام الغربية (0123456789) إن كُتبت المعادلة بالإنجليزية.
+
+قواعد قراءة اتجاه المعادلات والكسور العربية (٢D Spatial Math):
+- في الرياضيات العربية تُكتب المعادلة غالباً من اليمين إلى اليسار (RTL) وتكون علامة المساواة (=) في أقصى اليسار!
+  مثال هام: إذا رأيت على اليمين كسراً بسطه (٣٠) ومقامه (٢٠)، وفي الوسط علامة ضرب (×)، وعلى اليسار كسراً بسطه (٢٠) ومقامه (٤٥)، وفي أقصى اليسار علامة (=):
+  فإن المعادلة من اليمين لليسار هي: (٣٠ / ٢٠) × (٢٠ / ٤٥) =
+  ويجب تحويلها في حقل mathFormula إلى صيغة ASCII قياسية بترتيب الحدود الصحيح رياضياً مع أقواس حول كل كسر: "(30/20)*(20/45)" وضبط mathDirection على "rtl".
+- انتبه في الطرح والقسمة من اليمين لليسار (RTL): إذا كُتبت علامة (=) في أقصى اليسار، فالحد الأول هو الذي على اليمين والحد الثاني هو الذي على اليسار! مثلاً: (= ٥ ÷ ٢٠) من اليمين لليسار تعني ٢٠ تقسيم ٥ أي "20/5" وليس 5/20! أما إذا كانت (=) في أقصى اليمين فالاتجاه "ltr".
+- للكسور المتراكبة عمودياً (بسط خط أفقي مقام)، ضع دائماً أقواساً حول الكسر في mathFormula مثل "(30/20)" حتى تُحترم أولوية العمليات.
+- في وضع الدرجات ('grades'): إذا كانت درجة امتحان مكتوبة من المجموع مثل (٨/١٠) استخرج البسط فقط (8)، وإذا سبقتها علامة سالب (-٢) فاجعل op يساوي "subtract". تجاهل أرقام الأسئلة (س١، Q1) والأرقام المشطوبة.
+- أرجع إحداثيات box_2d بصيغة [ymin, xmin, ymax, xmax] من 0 إلى 1000 لكل عنصر أو حد مكتشف.`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: "اقرأ الصورة بدقة واستخرج العملية الحسابية أو الدرجات وفق المخطط المطلوب." },
+                            { inlineData: { mimeType: "image/jpeg", data: base64Jpeg } }
+                        ]
+                    }],
+                    systemInstruction: { parts: [{ text: systemInstruction }] },
+                    generationConfig: {
+                        temperature: 0.1,
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                detectedType: { type: "STRING", enum: ["math", "grades", "empty"] },
+                                mathDirection: { type: "STRING", enum: ["rtl", "ltr"] },
+                                mathFormula: {
+                                    type: "STRING",
+                                    description: "Standard ASCII math expression using Western digits 0-9 and operators + - * / ^ sqrt() () e.g. (30/20)*(20/45)"
+                                },
+                                stepsArabic: {
+                                    type: "ARRAY",
+                                    items: { type: "STRING" },
+                                    description: "2 to 4 brief clear Arabic steps explaining how the expression/fractions are simplified"
+                                },
+                                mathTokens: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            label: { type: "STRING" },
+                                            box_2d: { type: "ARRAY", items: { type: "NUMBER" } }
+                                        },
+                                        required: ["label", "box_2d"]
+                                    }
+                                },
+                                gradeItems: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            value: { type: "NUMBER" },
+                                            op: { type: "STRING", enum: ["add", "subtract"] },
+                                            box_2d: { type: "ARRAY", items: { type: "NUMBER" } }
+                                        },
+                                        required: ["value", "op", "box_2d"]
+                                    }
+                                }
+                            },
+                            required: ["detectedType", "mathDirection", "mathFormula", "stepsArabic", "mathTokens", "gradeItems"]
+                        }
+                    }
+                };
+
+                const responseText = await fetchGeminiWithBackoff(
+                    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+                    payload
+                );
+
+                if (responseText) {
+                    const data = JSON.parse(responseText);
+                    processVisionOutput(data);
+                }
+            } catch (err) {
+                setStatus("idle", "وجّه الإطار بوضوح نحو الأرقام");
+            } finally {
+                state.isScanning = false;
+                document.getElementById("rescanIcon").classList.remove("animate-spin");
+            }
+        }
+
+        async function fetchGeminiWithBackoff(url, payload, retries = 3) {
+            let delay = 800;
+            for (let attempt = 0; attempt < retries; attempt++) {
+                try {
+                    const res = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) {
+                        const json = await res.json();
+                        return json?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+                    }
+                    if (res.status !== 429 && res.status < 500) break;
+                } catch (e) {
+                    if (attempt === retries - 1) throw e;
+                }
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+            return null;
+        }
+
+        // =========================================================================
+        // 10. PROCESS VISION RESULT & UPDATE HUD / AR OVERLAYS
+        // =========================================================================
+        function processVisionOutput(data) {
+            let kind = data.detectedType || "empty";
+            if (state.appMode === "math" && data.mathFormula) kind = "math";
+            if (state.appMode === "grades" && data.gradeItems?.length) kind = "grades";
+
+            if (kind === "math" && data.mathFormula && data.mathFormula.trim() !== "") {
+                try {
+                    const evalRes = evaluateMathExpression(data.mathFormula);
+                    const sig = `MATH:${evalRes.cleanedFormula}`;
+                    const changed = sig !== state.lastSignature;
+                    state.lastSignature = sig;
+                    state.activeResultType = "math";
+
+                    state.mathData = {
+                        rawFormula: evalRes.cleanedFormula,
+                        direction: data.mathDirection || "rtl",
+                        tokens: Array.isArray(data.mathTokens) ? data.mathTokens : [],
+                        exactFrac: evalRes.exactFrac,
+                        isInteger: evalRes.isInteger,
+                        intVal: evalRes.intVal,
+                        decimalVal: evalRes.decimalVal,
+                        steps: Array.isArray(data.stepsArabic) && data.stepsArabic.length
+                            ? data.stepsArabic
+                            : buildFallbackSteps(evalRes)
+                    };
+
+                    roiBox.classList.add("roi-math");
+                    renderHud(changed);
+                    if (changed) playFeedbackTone("ok");
+                    setStatus("done", "تم حل العملية الحسابية ✓");
+                    return;
+                } catch (mathErr) {
+                    // If formula failed to parse, fall back to grades if present
+                }
+            }
+
+            if (kind === "grades" || (data.gradeItems && data.gradeItems.length > 0)) {
+                const validGrades = (data.gradeItems || [])
+                    .filter(g => typeof g.value === "number" && !Number.isNaN(g.value))
+                    .map((g, idx) => ({
+                        id: `gr_${Date.now()}_${idx}`,
+                        value: Math.round(Math.abs(g.value) * 1000) / 1000,
+                        mode: g.op === "subtract" ? "sub" : "add",
+                        box: (Array.isArray(g.box_2d) && g.box_2d.length === 4) ? g.box_2d : null
+                    }));
+
+                const sig = "GRADES:" + validGrades.map(g => `${g.mode}${g.value}`).join("|");
+                const changed = sig !== state.lastSignature;
+                state.lastSignature = sig;
+                state.activeResultType = validGrades.length ? "grades" : "none";
+                state.grades = validGrades;
+
+                roiBox.classList.remove("roi-math");
+                renderHud(changed);
+                if (changed && validGrades.length > 0) playFeedbackTone("ok");
+                setStatus(validGrades.length ? "done" : "idle", validGrades.length ? `تم جمع ${formatNumberClean(validGrades.length)} درجات ✓` : "لا توجد أرقام واضحة بالإطار");
+                return;
+            }
+
+            state.activeResultType = "none";
+            roiBox.classList.remove("roi-math");
+            setStatus("idle", "وجّه الإطار نحو العملية أو الدرجات");
+        }
+
+        function buildFallbackSteps(evalRes) {
+            const steps = [`المعادلة المقروءة: ${evalRes.cleanedFormula}`];
+            if (evalRes.exactFrac) {
+                steps.push(`الناتج الكسري في أبسط صورة: ${evalRes.exactFrac.n}/${evalRes.exactFrac.d}`);
+                steps.push(`القيمة العشرية التقريبية: ${Math.round(evalRes.decimalVal * 1000) / 1000}`);
+            } else {
+                steps.push(`الناتج النهائي: ${Math.round(evalRes.decimalVal * 1000) / 1000}`);
+            }
+            return steps;
+        }
+
+        function cycleGradeItemMode(id) {
+            const g = state.grades.find(item => item.id === id);
+            if (!g) return;
+            if (g.mode === "add") g.mode = "sub";
+            else if (g.mode === "sub") g.mode = "ign";
+            else g.mode = "add";
+
+            playFeedbackTone("toggle");
+            renderHud(true);
+        }
+
+        function computeGradesSum() {
+            let sum = 0;
+            let count = 0;
+            state.grades.forEach(g => {
+                if (g.mode === "add") { sum += g.value; count++; }
+                else if (g.mode === "sub") { sum -= g.value; count++; }
+            });
+            return { total: Math.round(sum * 1000) / 1000, count };
+        }
+
+        // =========================================================================
+        // 11. UNIFIED RENDERING (BOTTOM HUD + AR CAMERA BADGES + STEPS MODAL)
+        // =========================================================================
+        function renderHud(animate = false) {
+            const hudTopStrip = document.getElementById("hudTopStrip");
+            const primaryBox = document.getElementById("primaryResultBox");
+            const secondaryBadge = document.getElementById("secondaryBadge");
+            const modeSubLabel = document.getElementById("modeSubLabel");
+            const arLayer = document.getElementById("arBadgesLayer");
+
+            arLayer.innerHTML = "";
+
+            if (animate) {
+                primaryBox.classList.remove("pop-result");
+                void primaryBox.offsetWidth;
+                primaryBox.classList.add("pop-result");
+            }
+
+            // CASE A: MATH EQUATION / FRACTIONS SOLVER DISPLAY
+            if (state.activeResultType === "math" && state.mathData.rawFormula) {
+                const md = state.mathData;
+
+                // 1. Pretty Visual Formula in Top Strip of Bottom HUD
+                hudTopStrip.innerHTML = renderPrettyFormulaHTML(md.rawFormula, md.direction);
+
+                // 2. Dual Result: Simplified Stacked Fraction + Decimal Equivalent (or Exact Integer)
+                if (md.exactFrac) {
+                    primaryBox.innerHTML = renderStackedFractionHTML(md.exactFrac.n, md.exactFrac.d, "text-2xl sm:text-3xl text-sky-300");
+                    secondaryBadge.textContent = `≈ ${formatNumberClean(md.decimalVal, 3)}`;
+                    secondaryBadge.classList.remove("hidden");
+                    modeSubLabel.textContent = "كسر مبسّط + عشري";
+                } else if (md.isInteger && md.intVal !== null) {
+                    primaryBox.innerHTML = `<span class="text-emerald-400" dir="ltr">${formatNumberClean(md.intVal)}</span>`;
+                    secondaryBadge.classList.add("hidden");
+                    modeSubLabel.textContent = "ناتج العملية الحسابية";
+                } else {
+                    primaryBox.innerHTML = `<span class="text-emerald-400" dir="ltr">${formatNumberClean(md.decimalVal, 3)}</span>`;
+                    secondaryBadge.classList.add("hidden");
+                    modeSubLabel.textContent = "ناتج العملية الحسابية";
+                }
+
+                // 3. Render AR Term Badges on Camera ROI if enabled
+                if (state.showArBadges && md.tokens.length > 0) {
+                    md.tokens.forEach(tok => {
+                        if (!Array.isArray(tok.box_2d) || tok.box_2d.length !== 4) return;
+                        const [ymin, xmin, ymax, xmax] = tok.box_2d;
+                        const cx = Math.min(92, Math.max(8, ((xmin + xmax) / 2) / 10));
+                        const cy = Math.min(92, Math.max(6, (ymin / 10) - 4));
+
+                        const badge = document.createElement("div");
+                        badge.className = "ar-badge ar-math";
+                        badge.style.left = `${cx}%`;
+                        badge.style.top = `${cy}%`;
+                        const cleanLbl = state.useArabicNumerals
+                            ? String(tok.label).replace(/\d/g, d => ARABIC_DIGITS[Number(d)])
+                            : normalizeToWesternDigits(tok.label);
+                        badge.textContent = cleanLbl;
+                        arLayer.appendChild(badge);
+                    });
+                }
+
+                updateStepsModalContent();
+                return;
+            }
+
+            // CASE B: EXAM GRADES SUMMATION DISPLAY
+            if (state.activeResultType === "grades" && state.grades.length > 0) {
+                const { total, count } = computeGradesSum();
+
+                primaryBox.innerHTML = `<span class="${total < 0 ? 'text-rose-400' : (state.isFrozen ? 'text-amber-400' : 'text-emerald-400')}" dir="ltr">${formatNumberClean(total, 2)}</span>`;
+                secondaryBadge.classList.add("hidden");
+                modeSubLabel.textContent = `مجموع ${formatNumberClean(count)} درجات`;
+
+                // Interactive chips in top strip
+                hudTopStrip.innerHTML = "";
+                state.grades.forEach(g => {
+                    const chip = document.createElement("button");
+                    chip.type = "button";
+                    const sign = g.mode === "add" ? "+" : (g.mode === "sub" ? "−" : "×");
+                    const cls = g.mode === "add"
+                        ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
+                        : g.mode === "sub"
+                        ? "bg-rose-500/25 border-rose-400/60 text-rose-200"
+                        : "bg-slate-800/70 border-slate-600/50 text-slate-400 line-through opacity-70";
+
+                    chip.className = `shrink-0 h-7 px-2.5 rounded-lg border text-xs font-extrabold flex items-center gap-0.5 active:scale-90 transition ${cls}`;
+                    chip.dir = "ltr";
+                    chip.textContent = `${sign}${formatNumberClean(g.value)}`;
+                    chip.addEventListener("click", () => cycleGradeItemMode(g.id));
+                    hudTopStrip.appendChild(chip);
+                });
+
+                // Interactive AR Badges over ROI
+                if (state.showArBadges) {
+                    state.grades.forEach((g, idx) => {
+                        let cx = 50, cy = 15 + (idx * 18) % 75;
+                        if (g.box) {
+                            const [ymin, xmin, ymax, xmax] = g.box;
+                            cx = Math.min(92, Math.max(8, ((xmin + xmax) / 2) / 10));
+                            cy = Math.min(92, Math.max(8, ((ymin + ymax) / 2) / 10));
+                        }
+                        const badge = document.createElement("button");
+                        badge.type = "button";
+                        const cls = g.mode === "add" ? "ar-add" : (g.mode === "sub" ? "ar-sub" : "ar-ign");
+                        const sign = g.mode === "add" ? "+" : (g.mode === "sub" ? "−" : "×");
+                        badge.className = `ar-badge ${cls}`;
+                        badge.style.left = `${cx}%`;
+                        badge.style.top = `${cy}%`;
+                        badge.dir = "ltr";
+                        badge.textContent = `${sign}${formatNumberClean(g.value)}`;
+                        badge.addEventListener("pointerdown", e => e.stopPropagation());
+                        badge.addEventListener("click", e => {
+                            e.stopPropagation();
+                            cycleGradeItemMode(g.id);
+                        });
+                        arLayer.appendChild(badge);
+                    });
+                }
+
+                updateStepsModalContent();
+                return;
+            }
+
+            // CASE C: IDLE / INITIAL STATE
+            primaryBox.innerHTML = `<span class="text-emerald-400">${formatNumberClean(0)}</span>`;
+            secondaryBadge.classList.add("hidden");
+            modeSubLabel.textContent = "وجّه الكاميرا للحساب الفوري";
+            hudTopStrip.innerHTML = `<span class="text-[11px] text-slate-300/85">يقرأ الكسور والعمليات اليدوية العربية (مثل <b class="text-sky-300">٣٠/٢٠ × ٢٠/٤٥ =</b>) ويجمع الدرجات تلقائياً</span>`;
+        }
+
+        function updateStepsModalContent() {
+            const box = document.getElementById("stepsExplainBox");
+            const exprInput = document.getElementById("exprInputEl");
+
+            if (state.activeResultType === "math" && state.mathData.rawFormula) {
+                exprInput.value = state.mathData.rawFormula;
+                const stepsHtml = state.mathData.steps.map((s, i) => {
+                    const formattedStep = state.useArabicNumerals
+                        ? s.replace(/\d+/g, m => formatNumberClean(m))
+                        : s;
+                    return `<div class="flex items-start gap-2">
+                        <span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">${formatNumberClean(i + 1)}</span>
+                        <p class="leading-relaxed">${formattedStep}</p>
+                    </div>`;
+                }).join("");
+                box.innerHTML = stepsHtml;
+            } else if (state.activeResultType === "grades" && state.grades.length > 0) {
+                const expr = state.grades
+                    .filter(g => g.mode !== "ign")
+                    .map((g, i) => `${g.mode === "sub" ? "-" : (i === 0 ? "" : "+")}${g.value}`)
+                    .join("");
+                exprInput.value = expr;
+                const { total } = computeGradesSum();
+                box.innerHTML = `<p class="font-bold text-emerald-300">تفصيل جمع الدرجات الحالية: ${formatNumberClean(total)}</p>
+                <p class="text-slate-400">يمكنك تعديل الأرقام باللوحة أدناه أو إضافة عملية حسابية مباشرة.</p>`;
+            }
+        }
+
+        // =========================================================================
+        // 12. CONTINUOUS AUTO-SCAN LOOP (NO SHUTTER CLICK NEEDED)
+        // =========================================================================
+        function startAutoScanMonitor() {
+            setInterval(() => {
+                if (state.isScanning || state.isDraggingRoi) return;
+
+                if (state.forceImmediateScan) {
+                    state.forceImmediateScan = false;
+                    state.stableTicks = 0;
+                    state.ticksSinceLastScan = 0;
+                    const croppedNow = captureRoiCanvas();
+                    if (croppedNow) analyzeRoiWithGemini(croppedNow);
+                    return;
+                }
+
+                // Do not auto-rescan static demo/upload image repeatedly unless ROI moved or forced
+                if (state.isFrozen || state.sourceType !== "camera") return;
+
+                const cropped = captureRoiCanvas();
+                if (!cropped) return;
+
+                const motion = computeMotionScore(cropped);
+                state.ticksSinceLastScan++;
+
+                if (motion > 7.2) {
+                    state.stableTicks = 0;
+                    setStatus("moving", "ثبّت الكاميرا قليلاً...");
+                    return;
+                }
+
+                state.stableTicks++;
+
+                const justStabilized = (state.stableTicks === 2 && state.ticksSinceLastScan >= 2);
+                const periodicRefresh = (state.ticksSinceLastScan >= 9);
+
+                if (justStabilized || periodicRefresh) {
+                    state.ticksSinceLastScan = 0;
+                    analyzeRoiWithGemini(cropped);
+                }
+            }, 320);
+        }
+
+        // =========================================================================
+        // 13. FREEZE / LOCK SNAPSHOT (⏸ تثبيت / ▶ استئناف)
+        // =========================================================================
+        function toggleFreezeState() {
+            state.isFrozen = !state.isFrozen;
+            playFeedbackTone("freeze");
+
+            const freezeBtn = document.getElementById("freezeBtn");
+            const freezeIcon = document.getElementById("freezeIcon");
+            const freezeText = document.getElementById("freezeText");
+            const laser = document.getElementById("laserLine");
+
+            if (state.isFrozen) {
+                const src = state.sourceType === "camera" ? videoEl : demoCanvas;
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const dpr = window.devicePixelRatio || 1;
+                const srcW = (src === videoEl) ? videoEl.videoWidth : src.width;
+                const srcH = (src === videoEl) ? videoEl.videoHeight : src.height;
+
+                if (srcW && srcH) {
+                    frozenCanvas.width = vw * dpr;
+                    frozenCanvas.height = vh * dpr;
+                    const ctx = frozenCanvas.getContext("2d");
+                    ctx.scale(dpr, dpr);
+
+                    const screenRatio = vw / vh;
+                    const srcRatio = srcW / srcH;
+                    let dw, dh, dx, dy;
+                    if (srcRatio > screenRatio) {
+                        dh = vh; dw = vh * srcRatio; dx = -(dw - vw) / 2; dy = 0;
+                    } else {
+                        dw = vw; dh = vw / srcRatio; dx = 0; dy = -(dh - vh) / 2;
+                    }
+                    ctx.drawImage(src, dx, dy, dw, dh);
+                    frozenCanvas.classList.remove("hidden");
+                }
+
+                roiBox.classList.add("roi-frozen");
+                laser.classList.add("hidden");
+                freezeBtn.className = "h-10 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-md active:scale-95 transition";
+                freezeIcon.className = "ph-fill ph-play text-base";
+                freezeText.textContent = "استئناف";
+                setStatus("frozen", "تم تثبيت الصورة والنتيجة");
+            } else {
+                frozenCanvas.classList.add("hidden");
+                roiBox.classList.remove("roi-frozen");
+                laser.classList.remove("hidden");
+                freezeBtn.className = "h-10 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-md active:scale-95 transition";
+                freezeIcon.className = "ph-fill ph-pause text-base";
+                freezeText.textContent = "تثبيت";
+                setStatus("idle", "جاري المسح التلقائي...");
+                state.forceImmediateScan = true;
+            }
+            renderHud(false);
+        }
+
+        // =========================================================================
+        // 14. UI EVENT LISTENERS & INTERACTIVE CONTROLS
+        // =========================================================================
+        // Smart Mode Selector (تلقائي | عمليات | درجات)
+        document.querySelectorAll(".mode-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".mode-btn").forEach(b => {
+                    b.className = "mode-btn px-2 h-7 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition";
+                });
+                btn.className = "mode-btn px-2 h-7 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 transition";
+                state.appMode = btn.getAttribute("data-mode");
+                if (state.appMode === "grades") applyRoiShape("column");
+                else if (state.appMode === "math") applyRoiShape("wide");
+                state.forceImmediateScan = true;
+            });
+        });
+
+        // Quick ROI Shape Pills
+        document.querySelectorAll(".shape-pill").forEach(pill => {
+            pill.addEventListener("click", (e) => {
+                e.stopPropagation();
+                applyRoiShape(pill.getAttribute("data-shape"));
+            });
+        });
+
+        // Numeral Format Toggle (١٢٣ vs 123)
+        document.getElementById("numeralFmtBtn").addEventListener("click", () => {
+            state.useArabicNumerals = !state.useArabicNumerals;
+            const btn = document.getElementById("numeralFmtBtn");
+            btn.textContent = state.useArabicNumerals ? "١٢٣" : "123";
+            showToast(state.useArabicNumerals ? "عرض الأرقام بالعربية المشرقية (١٢٣)" : "عرض الأرقام بالغربية (123)");
+            renderHud(false);
+            renderHistoryList();
+        });
+
+        // Toggle AR Badges
+        document.getElementById("toggleArBtn").addEventListener("click", () => {
+            state.showArBadges = !state.showArBadges;
+            const icon = document.getElementById("arEyeIcon");
+            icon.className = state.showArBadges ? "ph-bold ph-eye text-base" : "ph-bold ph-eye-slash text-base";
+            renderHud(false);
+        });
+
+        // Gallery Image Upload for Instant Inspection
+        const uploadInput = document.getElementById("imageUploadInput");
+        document.getElementById("uploadImgBtn").addEventListener("click", () => uploadInput.click());
+        uploadInput.addEventListener("change", (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    if (state.isFrozen) toggleFreezeState();
+                    stopCameraStream();
+                    state.sourceType = "upload";
+                    state.uploadedImage = img;
+                    videoEl.classList.add("hidden");
+                    demoCanvas.classList.remove("hidden");
+                    document.getElementById("nextDemoBtn").classList.add("hidden");
+                    renderUploadedImageToCanvas(img);
+                    applyRoiShape("wide");
+                    showToast("تم تحميل الصورة - حدد الإطار حول المعادلة أو الدرجات");
+                    state.forceImmediateScan = true;
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            uploadInput.value = "";
+        });
+
+        // Demo Mode Toggle & Next Sample
+        document.getElementById("demoToggleBtn").addEventListener("click", () => {
+            if (state.isFrozen) toggleFreezeState();
+            if (state.sourceType === "demo") startLiveCamera();
+            else startDemoMode(false);
+        });
+
+        document.getElementById("nextDemoBtn").addEventListener("click", () => {
+            if (state.isFrozen) toggleFreezeState();
+            state.demoIndex = (state.demoIndex + 1) % DEMO_SAMPLES.length;
+            drawDemoCanvas();
+            if (DEMO_SAMPLES[state.demoIndex].kind === "handwritten_exam_grades") {
+                applyRoiShape("column");
+            } else {
+                applyRoiShape("wide");
+            }
+            state.forceImmediateScan = true;
+        });
+
+        // Switch Camera / Return to Live Stream
+        document.getElementById("switchCamBtn").addEventListener("click", () => {
+            if (state.isFrozen) toggleFreezeState();
+            if (state.sourceType !== "camera") {
+                startLiveCamera();
+                return;
+            }
+            state.facingMode = state.facingMode === "environment" ? "user" : "environment";
+            startLiveCamera();
+        });
+
+        // Freeze & Force Rescan
+        document.getElementById("freezeBtn").addEventListener("click", toggleFreezeState);
+        document.getElementById("rescanBtn").addEventListener("click", () => {
+            state.forceImmediateScan = true;
+            showToast("جاري إعادة التحليل...");
+        });
+
+        // Steps & Calculator Editor Modal
+        const calcModal = document.getElementById("calcEditModal");
+        const exprInputEl = document.getElementById("exprInputEl");
+
+        document.getElementById("openCalcEditBtn").addEventListener("click", () => {
+            updateStepsModalContent();
+            calcModal.classList.remove("hidden");
+            calcModal.classList.add("flex");
+        });
+        document.getElementById("closeCalcEditBtn").addEventListener("click", () => {
+            calcModal.classList.add("hidden");
+            calcModal.classList.remove("flex");
+        });
+
+        document.getElementById("clearExprBtn").addEventListener("click", () => {
+            exprInputEl.value = "";
+            exprInputEl.focus();
+        });
+
+        document.querySelectorAll(".calc-key").forEach(k => {
+            k.addEventListener("click", () => {
+                const key = k.getAttribute("data-key");
+                if (key === "BACK") {
+                    exprInputEl.value = exprInputEl.value.slice(0, -1);
+                } else {
+                    exprInputEl.value += key;
+                }
+            });
+        });
+
+        document.getElementById("applyExprBtn").addEventListener("click", () => {
+            const raw = exprInputEl.value.trim();
+            if (!raw) return;
+            try {
+                const res = evaluateMathExpression(raw);
+                state.activeResultType = "math";
+                state.mathData = {
+                    rawFormula: res.cleanedFormula,
+                    direction: "ltr",
+                    tokens: [],
+                    exactFrac: res.exactFrac,
+                    isInteger: res.isInteger,
+                    intVal: res.intVal,
+                    decimalVal: res.decimalVal,
+                    steps: buildFallbackSteps(res)
+                };
+                roiBox.classList.add("roi-math");
+                renderHud(true);
+                playFeedbackTone("ok");
+                calcModal.classList.add("hidden");
+                calcModal.classList.remove("flex");
+            } catch (err) {
+                showToast("تأكد من صحة صيغة العملية الحسابية");
+            }
+        });
+
+        document.getElementById("addAsGradeBtn").addEventListener("click", () => {
+            const raw = normalizeToWesternDigits(exprInputEl.value.trim());
+            const num = parseFloat(raw);
+            if (Number.isNaN(num) || num === 0) {
+                showToast("أدخل رقماً لإضافته كدرجة");
+                return;
+            }
+            state.activeResultType = "grades";
+            state.grades.push({
+                id: `manual_${Date.now()}`,
+                value: Math.round(Math.abs(num) * 1000) / 1000,
+                mode: num < 0 ? "sub" : "add",
+                box: null
+            });
+            renderHud(true);
+            playFeedbackTone("ok");
+            calcModal.classList.add("hidden");
+            calcModal.classList.remove("flex");
+        });
+
+        // Save Result to History Drawer
+        document.getElementById("saveResultBtn").addEventListener("click", () => {
+            if (state.activeResultType === "math" && state.mathData.rawFormula) {
+                const md = state.mathData;
+                const resStr = md.exactFrac
+                    ? `${md.exactFrac.n}/${md.exactFrac.d} (${Math.round(md.decimalVal * 1000) / 1000})`
+                    : String(Math.round(md.decimalVal * 1000) / 1000);
+                state.history.unshift({
+                    id: Date.now(),
+                    idx: state.history.length + 1,
+                    title: "عملية حسابية",
+                    detail: md.rawFormula,
+                    result: resStr,
+                    time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+                });
+            } else if (state.activeResultType === "grades" && state.grades.length > 0) {
+                const { total } = computeGradesSum();
+                const detail = state.grades
+                    .filter(g => g.mode !== "ign")
+                    .map(g => `${g.mode === "sub" ? "-" : "+"}${g.value}`)
+                    .join(" ");
+                state.history.unshift({
+                    id: Date.now(),
+                    idx: state.history.length + 1,
+                    title: "مجموع درجات",
+                    detail,
+                    result: String(total),
+                    time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+                });
+            } else {
+                showToast("لا توجد نتيجة حالية لحفظها");
+                return;
+            }
+
+            playFeedbackTone("ok");
+            renderHistoryList();
+            showToast(`تم الحفظ في السجل (#${formatNumberClean(state.history.length)})`);
+        });
+
+        const historyDrawer = document.getElementById("historyDrawer");
+        document.getElementById("openHistoryBtn").addEventListener("click", () => {
+            renderHistoryList();
+            historyDrawer.classList.remove("hidden");
+            historyDrawer.classList.add("flex");
+        });
+        document.getElementById("closeHistoryBtn").addEventListener("click", () => {
+            historyDrawer.classList.add("hidden");
+            historyDrawer.classList.remove("flex");
+        });
+
+        function renderHistoryList() {
+            const listEl = document.getElementById("historyListEl");
+            document.getElementById("historyBadgeCount").textContent = formatNumberClean(state.history.length);
+            if (!state.history.length) {
+                listEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">لا توجد عناصر محفوظة بعد.</p>`;
+                return;
+            }
+            listEl.innerHTML = "";
+            state.history.forEach(item => {
+                const dispRes = state.useArabicNumerals
+                    ? item.result.replace(/\d+/g, m => formatNumberClean(m))
+                    : item.result;
+                const row = document.createElement("div");
+                row.className = "rounded-xl bg-slate-900/90 border border-white/10 px-3 py-2 flex items-center justify-between gap-2";
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <span class="text-xs font-extrabold text-sky-400">${item.title} #${formatNumberClean(item.idx)}</span>
+                        <span class="text-[10px] text-slate-500 mr-2">${item.time}</span>
+                        <p class="text-[11px] text-slate-300 truncate mt-0.5" dir="ltr">${item.detail}</p>
+                    </div>
+                    <span class="text-base font-black text-emerald-400 shrink-0" dir="ltr">${dispRes}</span>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        document.getElementById("copyLogBtn").addEventListener("click", () => {
+            if (!state.history.length) return;
+            const txt = [...state.history].reverse().map(h => `#${h.idx} (${h.title}): ${h.detail} = ${h.result}`).join("\n");
+            const ta = document.createElement("textarea");
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            showToast("تم نسخ السجل بالكامل");
+        });
+
+        document.getElementById("clearLogBtn").addEventListener("click", () => {
+            state.history = [];
+            renderHistoryList();
+            showToast("تم مسح السجل");
+        });
+
+        window.addEventListener("resize", () => {
+            if (state.sourceType === "demo") drawDemoCanvas();
+            else if (state.sourceType === "upload" && state.uploadedImage) renderUploadedImageToCanvas(state.uploadedImage);
+        });
+
+        // =========================================================================
+        // 15. BOOTSTRAP ON WINDOW LOAD
+        // =========================================================================
+        window.addEventListener("load", () => {
+            applyRoiShape("wide");
+            initRoiTouch();
+            renderHud(false);
+            startLiveCamera();
+            startAutoScanMonitor();
+        });
+    </script>
+</body>
+</html>
