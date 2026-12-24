@@ -223,6 +223,12 @@
 
             <!-- Left Group: Compact 32x32 Utility Controls -->
             <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                <!-- API Key Manager Trigger (Critical for GitHub Pages External Hosting) -->
+                <button id="openApiKeyBtn" title="إعداد مفتاح Gemini API (للتشغيل على GitHub)" class="relative w-8 h-8 rounded-xl bg-slate-800/85 text-amber-300 border border-amber-400/35 flex items-center justify-center shrink-0 active:scale-90 transition">
+                    <i class="ph-bold ph-key text-base"></i>
+                    <span id="apiKeyStatusDot" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-950"></span>
+                </button>
+
                 <!-- Numeral Display Format Toggle (١٢٣ Arabic-Indic vs 123 Western) -->
                 <button id="numeralFmtBtn" title="تبديل عرض الأرقام: عربية مشرقية (١٢٣) / غربية (123)" class="px-2 h-8 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-black flex items-center justify-center shrink-0 active:scale-90 transition">
                     ١٢٣
@@ -266,17 +272,24 @@
     <!-- ================= 3. OPEN CAMERA WORKSPACE & FREE-TOUCH ROI FRAME (>78% Open View) ================= -->
     <main id="workspaceArea" class="fixed inset-0 z-10 pointer-events-none">
         <div id="roiBox" class="pointer-events-auto" style="left: 8%; top: 68px; width: 84%; height: 56%;">
-            <!-- Micro Top-Right Status Pill -->
-            <div class="absolute -top-6 right-1 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-950/85 border border-white/15 text-[10px] font-bold text-emerald-300 pointer-events-none shadow">
+            <!-- Micro Top-Right Status Pill (Clickable when API key is needed) -->
+            <button id="statusPillBtn" type="button" class="absolute -top-7 right-1 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-white/15 text-[10px] font-bold text-emerald-300 pointer-events-auto shadow active:scale-95 transition">
                 <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                 <span id="statusLabel">وجّه الإطار للمعادلة أو الدرجات</span>
-            </div>
+            </button>
 
             <!-- Micro Top-Left Quick ROI Shape Pills -->
-            <div class="absolute -top-6 left-1 flex items-center gap-1 pointer-events-auto">
-                <button data-shape="wide" class="shape-pill px-2 py-0.5 rounded-full bg-slate-950/80 border border-white/15 text-[9px] font-bold text-sky-300">أفقي للمعادلات</button>
-                <button data-shape="column" class="shape-pill px-2 py-0.5 rounded-full bg-slate-950/80 border border-white/15 text-[9px] font-bold text-slate-300">عمودي للدرجات</button>
+            <div class="absolute -top-7 left-1 flex items-center gap-1 pointer-events-auto">
+                <button data-shape="wide" class="shape-pill px-2 py-0.5 rounded-full bg-slate-950/85 border border-white/15 text-[9px] font-bold text-sky-300 active:scale-95">أفقي</button>
+                <button data-shape="square" class="shape-pill px-2 py-0.5 rounded-full bg-slate-950/85 border border-white/15 text-[9px] font-bold text-emerald-300 active:scale-95">مربع واسع</button>
+                <button data-shape="column" class="shape-pill px-2 py-0.5 rounded-full bg-slate-950/85 border border-white/15 text-[9px] font-bold text-slate-300 active:scale-95">عمودي</button>
             </div>
+
+            <!-- Instant Tap-to-Scan Floating Mini Trigger inside bottom-left corner of ROI -->
+            <button id="roiQuickScanBtn" type="button" title="مسح فوري الآن" class="absolute bottom-2 left-2 z-30 px-2.5 py-1 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold flex items-center gap-1 shadow-lg active:scale-90 transition">
+                <i class="ph-bold ph-scan text-xs"></i>
+                <span>مسح الآن</span>
+            </button>
 
             <!-- Subtle Laser Scan Indicator -->
             <div id="laserLine" class="scan-line"></div>
@@ -448,21 +461,99 @@
         </div>
     </div>
 
+    <!-- ================= 6B. BUILT-IN GEMINI API KEY SETUP MODAL (FOR GITHUB PAGES) ================= -->
+    <div id="apiKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+        <div class="slim-glass w-full max-w-md rounded-3xl p-4 border border-amber-400/35 shadow-2xl flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm sm:text-base font-extrabold text-amber-300 flex items-center gap-1.5">
+                    <i class="ph-fill ph-key text-lg"></i>
+                    <span>إعداد مفتاح Gemini API (لـ GitHub)</span>
+                </h3>
+                <button id="closeApiKeyModalBtn" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                عند تشغيل التطبيق خارج المنصة (مثل استضافته على <b>GitHub Pages</b>)، يحتاج المتصفح إلى مفتاح Gemini API المجاني الخاص بك لقراءة خط اليد وحل العمليات فوراً.
+            </p>
+
+            <!-- How to get a free key in 10 seconds -->
+            <div class="rounded-2xl bg-slate-900/90 border border-sky-500/25 p-3 mb-3 text-xs space-y-1.5">
+                <div class="font-extrabold text-sky-300 flex items-center gap-1">
+                    <i class="ph-bold ph-lightning"></i>
+                    <span>كيف تحصل على مفتاح مجاني في ١٠ ثوانٍ؟</span>
+                </div>
+                <ol class="list-decimal list-inside text-slate-300 space-y-1 text-[11px]">
+                    <li>افتح صفحة <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline font-extrabold">Google AI Studio API Key</a>.</li>
+                    <li>سجّل بحساب Google واضغط <b>Create API Key</b>.</li>
+                    <li>انسخ المفتاح (يبدأ بـ <code class="text-amber-300">AIza...</code>) والصقه بالأسفل.</li>
+                </ol>
+            </div>
+
+            <!-- API Key Input with Show/Hide toggle -->
+            <label class="text-[11px] font-bold text-slate-300 mb-1">مفتاح Gemini API:</label>
+            <div class="flex items-center gap-1.5 mb-2">
+                <div class="relative flex-1">
+                    <input id="apiKeyInputEl" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIzaSy..." class="w-full pl-3 pr-9 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-emerald-300 font-mono text-xs focus:outline-none focus:border-amber-400">
+                    <button id="toggleKeyVisBtn" type="button" class="absolute inset-y-0 right-2 flex items-center text-slate-400 hover:text-white">
+                        <i id="toggleKeyVisIcon" class="ph-bold ph-eye text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- LocalStorage Privacy Guarantee -->
+            <div class="flex items-start gap-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-2.5 mb-3 text-[11px] text-emerald-200">
+                <i class="ph-fill ph-shield-check text-emerald-400 text-base shrink-0 mt-0.5"></i>
+                <span>يُحفظ المفتاح محلياً في متصفح هاتفك فقط (<b>localStorage</b>) ولا يُرفع أبداً إلى كود GitHub العام.</span>
+            </div>
+
+            <!-- Test / Status Feedback Line -->
+            <div id="apiKeyTestMsg" class="hidden text-xs font-bold text-center py-1.5 px-2 rounded-xl mb-2.5"></div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-2">
+                <button id="saveAndTestKeyBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition">
+                    <i id="saveKeySpinner" class="ph-bold ph-check-circle text-sm"></i>
+                    <span>حفظ وتجربة الاتصال الآن</span>
+                </button>
+                <button id="clearSavedKeyBtn" type="button" class="px-3 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-xs active:scale-95 transition">
+                    مسح المفتاح
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= 7. CORE ENGINE (EXACT FRACTION MATH + GEMINI ARABIC HANDWRITING VISION) ================= -->
     <script>
         // =========================================================================
-        // 1. CONFIGURATION & APPLICATION STATE
+        // 1. CONFIGURATION, DUAL-ENVIRONMENT API KEY & APPLICATION STATE
         // =========================================================================
-        const apiKey = ""; // Runtime environment injects API key automatically
-        const GEMINI_MODEL = "gemini-3-flash-preview";
+        const apiKey = ""; // Kept empty so Canvas runtime proxy injects credentials automatically
+        const STORAGE_KEY_NAME = "gemini_user_api_key";
+
+        function getSavedUserApiKey() {
+            try {
+                return (localStorage.getItem(STORAGE_KEY_NAME) || "").trim();
+            } catch (_) {
+                return "";
+            }
+        }
+
+        function isExternalHost() {
+            const h = (window.location.hostname || "").toLowerCase();
+            return h.includes("github.io") || h.includes("netlify") || h.includes("vercel") || window.location.protocol === "file:";
+        }
 
         const state = {
             stream: null,
             facingMode: "environment",
             appMode: "auto", // 'auto' | 'math' | 'grades'
             activeResultType: "none", // 'math' | 'grades' | 'none'
-            useArabicNumerals: true, // true => ٠١٢٣٤٥٦٧٨٩ , false => 0123456789
+            useArabicNumerals: false, // Default Western 123 or toggleable ١٢٣
             showArBadges: true,
+            needsApiKeyAlert: false,
+            promptedKeyModalOnce: false,
 
             // Visual source mode: 'camera' | 'demo' | 'upload'
             sourceType: "camera",
@@ -812,20 +903,20 @@
         }
 
         // =========================================================================
-        // 4. REALISTIC ARABIC HANDWRITING DEMO SHEETS (Includes exact ٣٠/٢٠ × ٢٠/٤٥ =)
+        // 4. REALISTIC ARABIC HANDWRITING DEMO SHEETS (User's Exact Sheet + Fractions)
         // =========================================================================
         const DEMO_SAMPLES = [
             {
-                name: "نموذج ١: ضرب كسور عربية يدوية (٣٠/٢٠ × ٢٠/٤٥ =)",
+                name: "نموذج ١: ورقة درجات (السؤال الأول 17 ... الرابع 20 = 66)",
+                kind: "user_arabic_questions_sheet"
+            },
+            {
+                name: "نموذج ٢: ضرب كسور عربية يدوية (٣٠/٢٠ × ٢٠/٤٥ = ٢/٣)",
                 kind: "handwritten_rtl_fractions"
             },
             {
-                name: "نموذج ٢: عمليات حسابية مركبة بالخط اليدوي العربي",
+                name: "نموذج ٣: عمليات حسابية مركبة بالخط اليدوي العربي",
                 kind: "handwritten_arabic_mixed_ops"
-            },
-            {
-                name: "نموذج ٣: ورقة جمع درجات امتحان يدوية",
-                kind: "handwritten_exam_grades"
             }
         ];
 
@@ -859,16 +950,48 @@
             const cx = vw / 2;
             const cy = vh * 0.36;
 
-            if (sample.kind === "handwritten_rtl_fractions") {
+            if (sample.kind === "user_arabic_questions_sheet") {
+                // Reproduces the user's exact handwritten exam sheet:
+                // السؤال الأول   17
+                // السؤال الثاني  16
+                // السؤال الثالث  13
+                // السؤال الرابع  20
+                // Total = 66
+                const rows = [
+                    { label: "السؤال الاول", score: "17", yOff: -78 },
+                    { label: "السؤال الثاني", score: "16", yOff: -28 },
+                    { label: "السؤال الثالث", score: "13", yOff: 22 },
+                    { label: "السؤال الرابع", score: "20", yOff: 72 }
+                ];
+                ctx.save();
+                rows.forEach((r, i) => {
+                    ctx.save();
+                    ctx.translate(cx, cy + r.yOff);
+                    ctx.rotate((i % 2 === 0 ? -1 : 1) * 0.012);
+                    // Handwritten blue ink Arabic question title on the right
+                    ctx.fillStyle = "#334155";
+                    ctx.font = "700 22px Cairo, sans-serif";
+                    ctx.textAlign = "right";
+                    ctx.fillText(r.label, 115, 6);
+
+                    // Handwritten Western score on the left
+                    ctx.fillStyle = "#1e3a8a";
+                    ctx.font = "800 30px Cairo, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText(r.score, -68, 8);
+                    ctx.restore();
+                });
+                // Bottom underline stroke like on paper
+                ctx.strokeStyle = "#475569";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx - 125, cy + 102);
+                ctx.lineTo(cx + 115, cy + 106);
+                ctx.stroke();
+                ctx.restore();
+            } else if (sample.kind === "handwritten_rtl_fractions") {
                 // Draws authentic blue ballpoint pen handwriting matching the user's photo:
                 // Right-to-Left:  (٣٠ / ٢٠)  ×  (٢٠ / ٤٥)  =
-                // Featuring:
-                // - ٣ with wavy teeth + dot zero (.) => ٣٠
-                // - Angular '<' shaped ٢ + dot zero (.) => ٢٠
-                // - Multiplication cross ×
-                // - Angular '<' shaped ٢ + dot zero (.) => ٢٠
-                // - Looped cursive Arabic ٤ + circular ring ٥ => ٤٥
-                // - Equals sign '=' on the far left!
                 ctx.save();
                 ctx.strokeStyle = "#1d4ed8";
                 ctx.fillStyle = "#1d4ed8";
@@ -881,7 +1004,6 @@
 
                 // --- RIGHT FRACTION: ٣٠ over ٢٠ ---
                 const rx = 105;
-                // Numerator ٣٠: wavy ٣ + dot ٠
                 ctx.lineWidth = 3.2;
                 ctx.beginPath();
                 ctx.moveTo(rx - 12, -56);
@@ -889,24 +1011,20 @@
                 ctx.quadraticCurveTo(rx + 4, -42, rx + 10, -56);
                 ctx.quadraticCurveTo(rx + 12, -34, rx - 4, -28);
                 ctx.stroke();
-                // Dot zero ٠ next to ٣
                 ctx.beginPath();
                 ctx.arc(rx + 22, -38, 2.5, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Fraction horizontal bar
                 ctx.beginPath();
                 ctx.moveTo(rx - 26, -12);
                 ctx.lineTo(rx + 34, -14);
                 ctx.stroke();
 
-                // Denominator ٢٠: '<' shaped ٢ + dot ٠
                 ctx.beginPath();
                 ctx.moveTo(rx + 5, 8);
                 ctx.lineTo(rx - 12, 18);
                 ctx.lineTo(rx + 6, 26);
                 ctx.stroke();
-                // Dot zero ٠
                 ctx.beginPath();
                 ctx.arc(rx + 20, 22, 2.5, 0, Math.PI * 2);
                 ctx.fill();
@@ -921,7 +1039,6 @@
 
                 // --- LEFT FRACTION: ٢٠ over ٤٥ ---
                 const lx = -55;
-                // Numerator ٢٠: '<' shaped ٢ + dot ٠
                 ctx.beginPath();
                 ctx.moveTo(lx + 4, -56);
                 ctx.lineTo(lx - 18, -42);
@@ -931,14 +1048,11 @@
                 ctx.arc(lx + 20, -37, 2.5, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Fraction horizontal bar
                 ctx.beginPath();
                 ctx.moveTo(lx - 34, -12);
                 ctx.lineTo(lx + 36, -13);
                 ctx.stroke();
 
-                // Denominator ٤٥: Cursive looped Arabic ٤ + circular ring ٥
-                // Looped handwritten ٤ (angled stem + bottom loop)
                 ctx.beginPath();
                 ctx.moveTo(lx - 6, 6);
                 ctx.lineTo(lx - 18, 22);
@@ -947,7 +1061,6 @@
                 ctx.quadraticCurveTo(lx - 14, 19, lx - 22, 27);
                 ctx.stroke();
 
-                // Circular ring ٥ next to ٤
                 ctx.beginPath();
                 ctx.ellipse(lx + 14, 23, 8, 9, 0.2, 0, Math.PI * 2);
                 ctx.stroke();
@@ -961,7 +1074,7 @@
                 ctx.stroke();
 
                 ctx.restore();
-            } else if (sample.kind === "handwritten_arabic_mixed_ops") {
+            } else {
                 // Handwritten RTL Arabic expression: (١٥ + ٢٥) ÷ ٥ =
                 ctx.save();
                 ctx.fillStyle = "#1e3a8a";
@@ -971,34 +1084,6 @@
                 ctx.rotate(-0.02);
                 ctx.fillText("= ٥ ÷ (٢٥ + ١٥)", 0, 10);
                 ctx.restore();
-            } else {
-                // Handwritten Exam Grades Column
-                const grades = [
-                    { q: "س١:", val: "١٤٫٥", yOff: -100 },
-                    { q: "س٢:", val: "١٨", yOff: -35 },
-                    { q: "خصم:", val: "-٢", yOff: 30 },
-                    { q: "س٣:", val: "١٥٫٥", yOff: 95 }
-                ];
-                grades.forEach((g, idx) => {
-                    ctx.save();
-                    ctx.translate(cx, cy + g.yOff);
-                    ctx.fillStyle = "#64748b";
-                    ctx.font = "bold 16px Cairo, sans-serif";
-                    ctx.textAlign = "right";
-                    ctx.fillText(g.q, 115, 6);
-
-                    ctx.fillStyle = g.val.startsWith("-") ? "#e11d48" : "#dc2626";
-                    ctx.font = "900 32px Cairo, sans-serif";
-                    ctx.textAlign = "center";
-                    ctx.fillText(g.val, 0, 10);
-
-                    ctx.strokeStyle = "rgba(220, 38, 38, 0.4)";
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.ellipse(0, 0, 42, 22, idx % 2 ? 0.05 : -0.05, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.restore();
-                });
             }
         }
 
@@ -1035,9 +1120,21 @@
         }
 
         function setStatus(stateKind, text) {
+            const pill = document.getElementById("statusPillBtn");
             const dot = document.getElementById("statusDot");
             const label = document.getElementById("statusLabel");
             label.textContent = text;
+
+            if (stateKind === "apikey") {
+                state.needsApiKeyAlert = true;
+                pill.className = "absolute -top-7 right-1 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 border border-amber-200 text-[10px] font-extrabold pointer-events-auto shadow-lg animate-pulse";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-slate-950";
+                return;
+            }
+
+            state.needsApiKeyAlert = false;
+            pill.className = "absolute -top-7 right-1 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-white/15 text-[10px] font-bold text-emerald-300 pointer-events-auto shadow active:scale-95 transition";
+
             if (stateKind === "scanning") {
                 dot.className = "w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping";
             } else if (stateKind === "moving") {
@@ -1051,6 +1148,21 @@
             }
         }
 
+        function refreshApiKeyIndicator() {
+            const dot = document.getElementById("apiKeyStatusDot");
+            const btn = document.getElementById("openApiKeyBtn");
+            const saved = getSavedUserApiKey();
+            if (saved) {
+                dot.className = "absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-950";
+                btn.classList.remove("animate-pulse", "border-amber-400");
+            } else if (isExternalHost()) {
+                dot.className = "absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-950 animate-ping";
+                btn.classList.add("border-amber-400");
+            } else {
+                dot.className = "absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-950";
+            }
+        }
+
         // =========================================================================
         // 6. TOUCH-RESIZABLE & DRAGGABLE ROI FRAME
         // =========================================================================
@@ -1059,18 +1171,21 @@
         function applyRoiShape(shape) {
             const vw = window.innerWidth;
             const vh = window.innerHeight;
-            const topSafe = 64;
+            const topSafe = 66;
             const bottomSafe = 122;
             const availH = Math.max(170, vh - topSafe - bottomSafe);
 
             let w, h;
             if (shape === "column") {
-                w = Math.min(vw * 0.52, 270);
+                w = Math.min(vw * 0.54, 280);
                 h = availH * 0.88;
-            } else {
-                // Wide rectangle ideal for horizontal math equations & fractions
+            } else if (shape === "wide") {
                 w = Math.min(vw * 0.88, 520);
-                h = Math.min(availH * 0.62, 290);
+                h = Math.min(availH * 0.52, 240);
+            } else {
+                // 'square' wide box great for full exam sheets ("السؤال الأول 17...") & fractions
+                w = Math.min(vw * 0.88, 500);
+                h = Math.min(availH * 0.78, 380);
             }
 
             state.roi = {
@@ -1096,7 +1211,7 @@
             let initRect = null;
 
             const onDown = (e) => {
-                if (e.target.closest(".ar-badge") || e.target.closest(".shape-pill")) return;
+                if (e.target.closest(".ar-badge") || e.target.closest(".shape-pill") || e.target.closest("#statusPillBtn") || e.target.closest("#roiQuickScanBtn")) return;
                 const handle = e.target.closest("[data-handle]");
                 dragMode = handle ? handle.getAttribute("data-handle") : "move";
                 sx = e.clientX;
@@ -1288,7 +1403,7 @@
 
             if (sw < 20 || sh < 20) return null;
 
-            const maxDim = 800; // High clarity for small Arabic dot zeros (٠) & fraction bars
+            const maxDim = 720; // Fast 4G/5G upload (~1s) while keeping dot-zeros (٠) & handwritten strokes crisp
             let outW = sw, outH = sh;
             if (Math.max(sw, sh) > maxDim) {
                 const r = maxDim / Math.max(sw, sh);
@@ -1324,51 +1439,89 @@
         }
 
         // =========================================================================
-        // 9. GEMINI MULTIMODAL VISION ENGINE (Specialized for Handwritten Arabic Math & Grades)
+        // 9. GEMINI MULTIMODAL VISION ENGINE (Dual-Environment: Canvas + GitHub Pages)
         // =========================================================================
+        function openApiKeyModal(autoReason = false) {
+            const modal = document.getElementById("apiKeyModal");
+            const input = document.getElementById("apiKeyInputEl");
+            const msgBox = document.getElementById("apiKeyTestMsg");
+            input.value = getSavedUserApiKey();
+            if (autoReason) {
+                msgBox.textContent = "🔑 أدخل مفتاح Gemini API المجاني ليعمل المسح الذكي على GitHub Pages";
+                msgBox.className = "text-xs font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-amber-500/20 text-amber-200 border border-amber-400/30";
+                msgBox.classList.remove("hidden");
+            } else {
+                msgBox.classList.add("hidden");
+            }
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function handleMissingOrInvalidApiKey() {
+            setStatus("apikey", "🔑 اضغط لإدخال مفتاح Gemini API");
+            refreshApiKeyIndicator();
+            if (!state.promptedKeyModalOnce) {
+                state.promptedKeyModalOnce = true;
+                openApiKeyModal(true);
+            }
+        }
+
         async function analyzeRoiWithGemini(cropped) {
             if (state.isScanning) return;
+
+            const userSavedKey = getSavedUserApiKey();
+            const activeKey = userSavedKey || apiKey;
+
+            // Instant check when hosted externally on github.io without a user key
+            if (isExternalHost() && !activeKey) {
+                handleMissingOrInvalidApiKey();
+                return;
+            }
+
             state.isScanning = true;
             document.getElementById("rescanIcon").classList.add("animate-spin");
             setStatus("scanning", "جاري قراءة الخط اليدوي...");
 
             try {
-                const base64Jpeg = cropped.toDataURL("image/jpeg", 0.82).split(",")[1];
+                const base64Jpeg = cropped.toDataURL("image/jpeg", 0.78).split(",")[1];
 
                 const modeDirective = state.appMode === "math"
                     ? "المستخدم اختار وضع (عمليات ومعادلات): عامل الأرقام والكسور داخل الصورة كعملية حسابية واستخرج صيغتها الرياضية."
                     : state.appMode === "grades"
                     ? "المستخدم اختار وضع (جمع درجات): استخرج كل درجة امتحان منفصلة لقائمة الجمع/الطرح."
-                    : "الوضع (تلقائي ذكي): إذا احتوت الصورة على عملية حسابية (مثل +, -, ×, ÷, =, كسر بسط ومقام مع عملية ضرب أو جمع أو قسمة أو طرح، أقواس، جذر، أس) فاجعل detectedType يساوي 'math'. أما إذا كانت مجرد أرقام أو درجات امتحان منفصلة بدون عمليات بينها فاجعل detectedType يساوي 'grades'.";
+                    : "الوضع (تلقائي ذكي): إذا احتوت الصورة على عملية حسابية صريحة (مثل +, -, ×, ÷, =, كسر بسط ومقام مع عملية حسابية، أقواس، جذر، أس) فاجعل detectedType يساوي 'math'. أما إذا كانت ورقة درجات امتحان (مثل أرقام عمودية أو أرقام مكتوبة بجانب عبارات مثل 'السؤال الأول 17، السؤال الثاني 16، السؤال الثالث 13، السؤال الرابع 20' أو درجات داخل دوائر بدون علامات جمع/ضرب بينها) فاجعل detectedType يساوي 'grades'.";
 
-                const systemInstruction = `أنت خبير متخصص في قراءة الخط اليدوي العربي المشرقي (الرقعة والنسخ اليدوي) والرياضيات ودرجات الامتحانات من الصور بدقة فائقة.
+                const systemInstruction = `أنت خبير متخصص في قراءة الخط اليدوي العربي المشرقي والغربي ودرجات الامتحانات والعمليات الحسابية من الصور بدقة فائقة.
 
 ${modeDirective}
 
-دليل قراءة الأرقام العربية المشرقية المكتوبة بخط اليد الواقعي (مهم جداً جداً):
-1. الصفر العربي (٠ = 0): يُكتب باليد على شكل نقطة صغيرة (.) بجانب الرقم! مثلاً: رمز (<) وبجانبه نقطة عن يمينه (.<) هو الرقم ٢٠ (20)، ورمز (٣) وبجانبه نقطة عن يمينه (.٣) هو الرقم ٣٠ (30). إياك أن تخلط بين الصفر النقطي وبين العلامة العشرية أو تتجاهل النقطة فتقرأ ٢٠ كأنها ٢! انظر لمكان النقطة وتناسق الكسور (مثلاً ٣٠ على ٢٠ ضرب ٢٠ على ٤٥).
-2. الخمسة العربية (٥ = 5): تُكتب باليد على شكل دائرة أو حلقة بيضاوية مغلقة تشبه الحرف الإنجليزي (o أو 0). عندما تكون الأرقام في الصورة عربية مشرقية (توجد ٢ أو ٣ أو ٤ أو نقطة صفر ٠)، فإن الحلقة الدائرية (o) هي الرقم خمسة (5) وليست صفراً إنجليزياً!
-3. الاثنان العربية (٢ = 2): كثيراً ما تُكتب باليد السريعة كزاوية حادة مفتوحة لليمين تشبه علامة أصغر (<) أو قوس حاد مع ساق صغيرة.
-4. الثلاثة العربية (٣ = 3): تُكتب بأسنان علوية مموجة (تشبه w صغيرة مع ذيل نازل).
-5. الأربعة العربية اليدوية (٤ = 4): في خط الرقعة والكتابة اليدوية السريعة قد تُكتب متصلة بحلقة سفلية تشبه (४ أو حرف ع مقلوب أو خط مائل ينتهي بعقدة/حلقة سفلية مثل الرقم ٤ في ٤٥ المكتوب كخط مائل بحلقة بجانبه دائرة الخمسة ٥ -> 45). انتبه جيداً ولا تقرأ الأربعة اليدوية ذات الحلقة كأنها 6 أو b!
-6. الستة (٦ = 6)، السبعة (٧ = 7 على شكل V)، الثمانية (٨ = 8 على شكل ^)، التسعة (٩ = 9)، الواحد (١ = 1 خط عمودي).
-7. ادعم أيضاً الأرقام الغربية (0123456789) إن كُتبت المعادلة بالإنجليزية.
+قواعد قراءة أوراق درجات الامتحانات (مهم جداً):
+- عندما ترى قائمة درجات مكتوبة بالأرقام الغربية (مثل 17, 16, 13, 20) أو العربية المشرقية (١٧، ١٦، ١٣، ٢٠) بجانب عناوين أسئلة مكتوبة بالعربية مثل:
+  "السؤال الأول 17"
+  "السؤال الثاني 16"
+  "السؤال الثالث 13"
+  "السؤال الرابع 20"
+  استخرج الدرجات الرقمية فقط (17 و 16 و 13 و 20) في مصفوفة gradeItems كعناصر 'add'، وتجاهل تماماً الكلمات النصية ("السؤال الأول/الثاني...") وتجاهل ترقيم الأسئلة الصغير مثل (س1، س2، Q1، 1-، 2-)!
+- إذا كانت الدرجة مكتوبة كبسط ومقام لدرجة سؤال مثل (8/10 أو ١٥/٢٠ بدون علامات ضرب أو جمع مع كسر آخر) استخرج درجة الطالب في البسط فقط (8 أو 15).
+- إذا سبقت الدرجة علامة طرح مثل (-2 أو -٢) فاجعل op يساوي "subtract". وتجاهل أي رقم مشطوب بخط فوقه.
 
-قواعد قراءة اتجاه المعادلات والكسور العربية (٢D Spatial Math):
-- في الرياضيات العربية تُكتب المعادلة غالباً من اليمين إلى اليسار (RTL) وتكون علامة المساواة (=) في أقصى اليسار!
-  مثال هام: إذا رأيت على اليمين كسراً بسطه (٣٠) ومقامه (٢٠)، وفي الوسط علامة ضرب (×)، وعلى اليسار كسراً بسطه (٢٠) ومقامه (٤٥)، وفي أقصى اليسار علامة (=):
-  فإن المعادلة من اليمين لليسار هي: (٣٠ / ٢٠) × (٢٠ / ٤٥) =
-  ويجب تحويلها في حقل mathFormula إلى صيغة ASCII قياسية بترتيب الحدود الصحيح رياضياً مع أقواس حول كل كسر: "(30/20)*(20/45)" وضبط mathDirection على "rtl".
-- انتبه في الطرح والقسمة من اليمين لليسار (RTL): إذا كُتبت علامة (=) في أقصى اليسار، فالحد الأول هو الذي على اليمين والحد الثاني هو الذي على اليسار! مثلاً: (= ٥ ÷ ٢٠) من اليمين لليسار تعني ٢٠ تقسيم ٥ أي "20/5" وليس 5/20! أما إذا كانت (=) في أقصى اليمين فالاتجاه "ltr".
-- للكسور المتراكبة عمودياً (بسط خط أفقي مقام)، ضع دائماً أقواساً حول الكسر في mathFormula مثل "(30/20)" حتى تُحترم أولوية العمليات.
-- في وضع الدرجات ('grades'): إذا كانت درجة امتحان مكتوبة من المجموع مثل (٨/١٠) استخرج البسط فقط (8)، وإذا سبقتها علامة سالب (-٢) فاجعل op يساوي "subtract". تجاهل أرقام الأسئلة (س١، Q1) والأرقام المشطوبة.
-- أرجع إحداثيات box_2d بصيغة [ymin, xmin, ymax, xmax] من 0 إلى 1000 لكل عنصر أو حد مكتشف.`;
+دليل قراءة الأرقام العربية المشرقية المكتوبة بخط اليد الواقعي:
+1. الصفر العربي (٠ = 0): يُكتب باليد كنقطة صغيرة (.) بجانب الرقم! مثلاً رمز (<) وبجانبه نقطة عن يمينه (.<) هو ٢٠ (20)، ورمز (٣) وبجانبه نقطة (.٣) هو ٣٠ (30). لا تتجاهل النقطة أبداً!
+2. الخمسة العربية (٥ = 5): تُكتب كحلقة دائرية مغلقة تشبه (o). في السياق العربي المشرقي هذه 5 وليست صفراً!
+3. الاثنان العربية (٢ = 2): قد تُكتب كزاوية حادة (<).
+4. الأربعة العربية اليدوية (٤ = 4): في خط الرقعة قد تُكتب كخط مائل ينتهي بحلقة سفلية (مثل ٤ بجانب دائرة ٥ لتشكيل ٤٥ -> 45).
+
+قواعد قراءة المعادلات والكسور العربية (٢D Spatial Math):
+- إذا كُتبت المعادلة من اليمين لليسار وكانت علامة (=) في أقصى اليسار، مثل كسر يمين (٣٠/٢٠) ضرب (×) كسر يسار (٢٠/٤٥) ثم (=) في اليسار:
+  رتّب الحدود من اليمين لليسار وحوّلها في mathFormula إلى ASCII قياسي مع أقواس لكل كسر: "(30/20)*(20/45)" واضبط mathDirection على "rtl".
+- انتبه للقسمة والطرح من اليمين لليسار: (= ٥ ÷ ٢٠) تعني "20/5".
+- أرجع إحداثيات box_2d بصيغة [ymin, xmin, ymax, xmax] من 0 إلى 1000 فوق الرقم المكتشف بدقة.`;
 
                 const payload = {
                     contents: [{
                         role: "user",
                         parts: [
-                            { text: "اقرأ الصورة بدقة واستخرج العملية الحسابية أو الدرجات وفق المخطط المطلوب." },
+                            { text: "اقرأ الصورة بدقة واستخرج الدرجات أو العملية الحسابية وفق مخطط JSON." },
                             { inlineData: { mimeType: "image/jpeg", data: base64Jpeg } }
                         ]
                     }],
@@ -1381,15 +1534,8 @@ ${modeDirective}
                             properties: {
                                 detectedType: { type: "STRING", enum: ["math", "grades", "empty"] },
                                 mathDirection: { type: "STRING", enum: ["rtl", "ltr"] },
-                                mathFormula: {
-                                    type: "STRING",
-                                    description: "Standard ASCII math expression using Western digits 0-9 and operators + - * / ^ sqrt() () e.g. (30/20)*(20/45)"
-                                },
-                                stepsArabic: {
-                                    type: "ARRAY",
-                                    items: { type: "STRING" },
-                                    description: "2 to 4 brief clear Arabic steps explaining how the expression/fractions are simplified"
-                                },
+                                mathFormula: { type: "STRING" },
+                                stepsArabic: { type: "ARRAY", items: { type: "STRING" } },
                                 mathTokens: {
                                     type: "ARRAY",
                                     items: {
@@ -1419,44 +1565,90 @@ ${modeDirective}
                     }
                 };
 
-                const responseText = await fetchGeminiWithBackoff(
-                    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-                    payload
-                );
+                // Choose optimal model chain depending on whether using userSavedKey (GitHub Pages) or Canvas environment
+                const modelChain = userSavedKey
+                    ? ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-3-flash-preview"]
+                    : ["gemini-3-flash-preview", "gemini-2.5-flash-preview-09-2025", "gemini-2.5-flash"];
 
-                if (responseText) {
-                    const data = JSON.parse(responseText);
+                const result = await callGeminiModelsWithTimeout(modelChain, activeKey, payload, 12000);
+
+                if (result.authError) {
+                    handleMissingOrInvalidApiKey();
+                    return;
+                }
+
+                if (result.text) {
+                    const data = JSON.parse(result.text);
                     processVisionOutput(data);
+                } else {
+                    setStatus("idle", "اضغط (مسح الآن) أو قرّب الكاميرا");
                 }
             } catch (err) {
-                setStatus("idle", "وجّه الإطار بوضوح نحو الأرقام");
+                if (err && err.isAuthError) {
+                    handleMissingOrInvalidApiKey();
+                } else {
+                    setStatus("idle", "تعذرت القراءة - ثبّت اليد أو أعد المحاولة");
+                }
             } finally {
+                // ALWAYS release scanning lock so UI never freezes on "جاري قراءة الخط اليدوي..."
                 state.isScanning = false;
                 document.getElementById("rescanIcon").classList.remove("animate-spin");
             }
         }
 
-        async function fetchGeminiWithBackoff(url, payload, retries = 3) {
-            let delay = 800;
-            for (let attempt = 0; attempt < retries; attempt++) {
-                try {
-                    const res = await fetch(url, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(payload)
-                    });
-                    if (res.ok) {
-                        const json = await res.json();
-                        return json?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+        async function callGeminiModelsWithTimeout(models, keyToUse, payload, timeoutMs = 12000) {
+            for (let mIdx = 0; mIdx < models.length; mIdx++) {
+                const modelName = models[mIdx];
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(keyToUse)}`;
+
+                let delay = 700;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), timeoutMs);
+                    try {
+                        const res = await fetch(url, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payload),
+                            signal: controller.signal
+                        });
+                        clearTimeout(timer);
+
+                        if (res.ok) {
+                            const json = await res.json();
+                            const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+                            return { text, authError: false };
+                        }
+
+                        // Missing or invalid API key returns 400 (API_KEY_INVALID / missing key) or 401 / 403
+                        if (res.status === 401 || res.status === 403) {
+                            return { text: null, authError: true };
+                        }
+                        if (res.status === 400) {
+                            const errBody = await res.text().catch(() => "");
+                            if (!keyToUse || /API_KEY|key not valid|API key|credential/i.test(errBody)) {
+                                return { text: null, authError: true };
+                            }
+                            break; // Try next fallback model if 400 was schema/model mismatch
+                        }
+                        if (res.status === 404) {
+                            // Model endpoint not found for this key tier -> immediately try next model in chain
+                            break;
+                        }
+                        if (res.status !== 429 && res.status < 500) {
+                            break;
+                        }
+                    } catch (fetchErr) {
+                        clearTimeout(timer);
+                        if (fetchErr.name === "AbortError") {
+                            break; // Timed out -> try fallback or exit cleanly
+                        }
                     }
-                    if (res.status !== 429 && res.status < 500) break;
-                } catch (e) {
-                    if (attempt === retries - 1) throw e;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
                 }
-                await new Promise(r => setTimeout(r, delay));
-                delay *= 2;
             }
-            return null;
+            return { text: null, authError: !keyToUse && isExternalHost() };
         }
 
         // =========================================================================
@@ -1732,6 +1924,9 @@ ${modeDirective}
                     return;
                 }
 
+                // Do not endlessly auto-poll if waiting for user to enter their GitHub Pages API key
+                if (state.needsApiKeyAlert) return;
+
                 // Do not auto-rescan static demo/upload image repeatedly unless ROI moved or forced
                 if (state.isFrozen || state.sourceType !== "camera") return;
 
@@ -1750,7 +1945,7 @@ ${modeDirective}
                 state.stableTicks++;
 
                 const justStabilized = (state.stableTicks === 2 && state.ticksSinceLastScan >= 2);
-                const periodicRefresh = (state.ticksSinceLastScan >= 9);
+                const periodicRefresh = (state.ticksSinceLastScan >= 10);
 
                 if (justStabilized || periodicRefresh) {
                     state.ticksSinceLastScan = 0;
@@ -1859,6 +2054,101 @@ ${modeDirective}
             renderHud(false);
         });
 
+        // Clickable Status Pill (Opens API Key Setup immediately if key is missing)
+        document.getElementById("statusPillBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (state.needsApiKeyAlert) {
+                openApiKeyModal(true);
+            } else {
+                state.forceImmediateScan = true;
+            }
+        });
+
+        // Quick Tap-to-Scan Button inside ROI Frame
+        document.getElementById("roiQuickScanBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (state.isFrozen) toggleFreezeState();
+            state.forceImmediateScan = true;
+        });
+
+        // API Key Setup Modal Controls
+        document.getElementById("openApiKeyBtn").addEventListener("click", () => openApiKeyModal(false));
+        document.getElementById("closeApiKeyModalBtn").addEventListener("click", () => {
+            document.getElementById("apiKeyModal").classList.add("hidden");
+            document.getElementById("apiKeyModal").classList.remove("flex");
+        });
+
+        document.getElementById("toggleKeyVisBtn").addEventListener("click", () => {
+            const inp = document.getElementById("apiKeyInputEl");
+            const ic = document.getElementById("toggleKeyVisIcon");
+            if (inp.type === "password") {
+                inp.type = "text";
+                ic.className = "ph-bold ph-eye-slash text-sm";
+            } else {
+                inp.type = "password";
+                ic.className = "ph-bold ph-eye text-sm";
+            }
+        });
+
+        document.getElementById("saveAndTestKeyBtn").addEventListener("click", async () => {
+            const candidateKey = document.getElementById("apiKeyInputEl").value.trim();
+            const msgBox = document.getElementById("apiKeyTestMsg");
+            const spinner = document.getElementById("saveKeySpinner");
+
+            if (!candidateKey) {
+                msgBox.textContent = "⚠️ يرجى لصق مفتاح Gemini API أولاً";
+                msgBox.className = "text-xs font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-rose-500/20 text-rose-300 border border-rose-500/30";
+                msgBox.classList.remove("hidden");
+                return;
+            }
+
+            spinner.className = "ph-bold ph-arrows-clockwise text-sm animate-spin";
+            msgBox.textContent = "جاري التحقق من المفتاح...";
+            msgBox.className = "text-xs font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-sky-500/20 text-sky-300 border border-sky-500/30";
+            msgBox.classList.remove("hidden");
+
+            const pingPayload = {
+                contents: [{ role: "user", parts: [{ text: "أجب بكلمة جاهز" }] }],
+                generationConfig: { maxOutputTokens: 10 }
+            };
+
+            const testRes = await callGeminiModelsWithTimeout(
+                ["gemini-2.5-flash", "gemini-2.0-flash"],
+                candidateKey,
+                pingPayload,
+                9000
+            );
+
+            spinner.className = "ph-bold ph-check-circle text-sm";
+
+            if (testRes.text && !testRes.authError) {
+                try { localStorage.setItem(STORAGE_KEY_NAME, candidateKey); } catch (_) {}
+                state.needsApiKeyAlert = false;
+                refreshApiKeyIndicator();
+                msgBox.textContent = "✅ المفتاح يعمل بنجاح! تم حفظه في متصفح هاتفك.";
+                msgBox.className = "text-xs font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/35";
+                playFeedbackTone("ok");
+                setTimeout(() => {
+                    document.getElementById("apiKeyModal").classList.add("hidden");
+                    document.getElementById("apiKeyModal").classList.remove("flex");
+                    state.forceImmediateScan = true;
+                }, 900);
+            } else {
+                msgBox.textContent = "❌ المفتاح غير صالح أو لم يكتمل الاتصال. تأكد من نسخ المفتاح كاملاً من Google AI Studio.";
+                msgBox.className = "text-xs font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-rose-500/20 text-rose-300 border border-rose-500/35";
+            }
+        });
+
+        document.getElementById("clearSavedKeyBtn").addEventListener("click", () => {
+            try { localStorage.removeItem(STORAGE_KEY_NAME); } catch (_) {}
+            document.getElementById("apiKeyInputEl").value = "";
+            refreshApiKeyIndicator();
+            const msgBox = document.getElementById("apiKeyTestMsg");
+            msgBox.textContent = "تم مسح المفتاح المحفوظ من المتصفح.";
+            msgBox.className = "text-xs font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-slate-800 text-slate-300";
+            msgBox.classList.remove("hidden");
+        });
+
         // Gallery Image Upload for Instant Inspection
         const uploadInput = document.getElementById("imageUploadInput");
         document.getElementById("uploadImgBtn").addEventListener("click", () => uploadInput.click());
@@ -1898,8 +2188,8 @@ ${modeDirective}
             if (state.isFrozen) toggleFreezeState();
             state.demoIndex = (state.demoIndex + 1) % DEMO_SAMPLES.length;
             drawDemoCanvas();
-            if (DEMO_SAMPLES[state.demoIndex].kind === "handwritten_exam_grades") {
-                applyRoiShape("column");
+            if (DEMO_SAMPLES[state.demoIndex].kind === "user_arabic_questions_sheet") {
+                applyRoiShape("square");
             } else {
                 applyRoiShape("wide");
             }
@@ -2103,11 +2393,18 @@ ${modeDirective}
         // 15. BOOTSTRAP ON WINDOW LOAD
         // =========================================================================
         window.addEventListener("load", () => {
-            applyRoiShape("wide");
+            document.getElementById("numeralFmtBtn").textContent = state.useArabicNumerals ? "١٢٣" : "123";
+            refreshApiKeyIndicator();
+            applyRoiShape("square");
             initRoiTouch();
             renderHud(false);
             startLiveCamera();
             startAutoScanMonitor();
+
+            // If opened on GitHub Pages without a saved key, notify right away instead of hanging
+            if (isExternalHost() && !getSavedUserApiKey()) {
+                handleMissingOrInvalidApiKey();
+            }
         });
     </script>
 </body>
