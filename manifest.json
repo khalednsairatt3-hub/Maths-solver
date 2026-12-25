@@ -1,0 +1,21 @@
+{
+  "name": "حاسبة الكاميرا الفورية",
+  "short_name": "راصد الحساب",
+  "description": "حاسبة كاميرا فورية للعمليات الحسابية والمعادلات بالعربية والإنجليزية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090D10",
+  "theme_color": "#090D10",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
