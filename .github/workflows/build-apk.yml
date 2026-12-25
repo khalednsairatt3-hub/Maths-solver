@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android Release & APK
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  build-android:
     runs-on: ubuntu-latest
 
     steps:
@@ -28,15 +28,17 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
-      - name: Install Capacitor Dependencies
+      - name: Install Dependencies
         run: npm install
 
       - name: Prepare Web Folder (www)
         run: |
           mkdir -p www
           cp index.html www/
-          for item in manifest.json sw.js icon-512.png css js assets; do
+          for item in manifest.json sw.js icon-512.png css js; do
             if [ -e "$item" ]; then
               cp -r "$item" www/
             fi
@@ -49,7 +51,15 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Inject Camera Permissions into AndroidManifest
+      - name: Generate Custom App Icons
+        run: |
+          if [ -f "assets/icon.png" ]; then
+            npx capacitor-assets generate --android --iconBackgroundColor '#090D10' --iconBackgroundColorDark '#090D10'
+          fi
+
+      - name: Inject Camera Permissions & Auto-Increment VersionCode
+        env:
+          RUN_NUM: ${{ github.run_number }}
         run: |
           node -e '
             const fs = require("fs");
@@ -66,19 +76,59 @@ jobs:
               xml = xml.replace("<application", cameraPerms + "\n\n    <application");
               fs.writeFileSync(manifestPath, xml, "utf8");
             }
+
+            const gradlePath = "android/app/build.gradle";
+            let gradle = fs.readFileSync(gradlePath, "utf8");
+            const verCode = parseInt(process.env.RUN_NUM || "1", 10);
+            gradle = gradle.replace(/versionCode\s+\d+/, "versionCode " + verCode);
+            fs.writeFileSync(gradlePath, gradle, "utf8");
           '
 
-      - name: Build APK with Gradle
-        working-directory: android
+      - name: Configure Signing & Build Packages
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          mkdir -p dist
+          chmod +x android/gradlew
 
-      - name: Rename Output APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk rased-hisab.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+            cat << 'EOF' >> android/app/build.gradle
 
-      - name: Upload APK Artifact
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("release.keystore")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          EOF
+            cd android
+            ./gradlew assembleRelease bundleRelease
+            cd ..
+            cp android/app/build/outputs/apk/release/app-release.apk dist/rased-hisab-signed.apk
+            cp android/app/build/outputs/bundle/release/app-release.aab dist/rased-hisab-playstore.aab
+          else
+            cd android
+            ./gradlew assembleDebug
+            cd ..
+            cp android/app/build/outputs/apk/debug/app-debug.apk dist/rased-hisab-debug.apk
+          fi
+
+      - name: Upload Store Bundle & APK
         uses: actions/upload-artifact@v4
         with:
-          name: rased-hisab-apk
-          path: rased-hisab.apk
+          name: rased-hisab-release-files
+          path: dist/
