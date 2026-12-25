@@ -1,0 +1,84 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Capacitor Dependencies
+        run: npm install
+
+      - name: Prepare Web Folder (www)
+        run: |
+          mkdir -p www
+          cp index.html www/
+          for item in manifest.json sw.js icon-512.png css js assets; do
+            if [ -e "$item" ]; then
+              cp -r "$item" www/
+            fi
+          done
+
+      - name: Initialize and Sync Capacitor Android
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Inject Camera Permissions into AndroidManifest
+        run: |
+          node -e '
+            const fs = require("fs");
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(manifestPath, "utf8");
+            const cameraPerms = [
+              "    <uses-permission android:name=\"android.permission.CAMERA\" />",
+              "    <uses-permission android:name=\"android.permission.FLASHLIGHT\" />",
+              "    <uses-feature android:name=\"android.hardware.camera\" android:required=\"false\" />",
+              "    <uses-feature android:name=\"android.hardware.camera.autofocus\" android:required=\"false\" />",
+              "    <uses-feature android:name=\"android.hardware.camera.flash\" android:required=\"false\" />"
+            ].join("\n");
+            if (!xml.includes("android.permission.CAMERA")) {
+              xml = xml.replace("<application", cameraPerms + "\n\n    <application");
+              fs.writeFileSync(manifestPath, xml, "utf8");
+            }
+          '
+
+      - name: Build APK with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename Output APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk rased-hisab.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rased-hisab-apk
+          path: rased-hisab.apk

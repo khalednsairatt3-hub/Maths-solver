@@ -1,0 +1,8 @@
+{
+  "appId": "com.khalednsairat.rasedhisab",
+  "appName": "حاسبة الكاميرا",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
