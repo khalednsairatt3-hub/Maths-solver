@@ -7,6 +7,9 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -132,3 +135,34 @@ jobs:
         with:
           name: rased-hisab-release-files
           path: dist/
+
+      - name: Publish Direct Download GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES=$(cat << EOF
+          ## راصد الحساب — حاسبة الكاميرا الفورية
+
+          نسخة Android APK مبنية تلقائياً من آخر تحديث (\`${GITHUB_SHA::7}\`) مع الأيقونة المخصصة وأذونات الكاميرا والفلاش.
+
+          ### طريقة التثبيت على هاتف أندرويد
+          1. اضغط على ملف \`.apk\` في قسم **Assets** بالأسفل للتنزيل المباشر (دون فك ضغط أو تسجيل دخول).
+          2. افتح الملف بعد التنزيل، وإذا ظهر تنبيه **«مصادر غير معروفة»** اسمح بالتثبيت.
+          3. عند أول تشغيل، اسمح للتطبيق بالوصول إلى **الكاميرا**.
+
+          - نسخة الويب / PWA: https://khalednsairatt3-hub.github.io/Maths-solver/
+          - سياسة الخصوصية: https://khalednsairatt3-hub.github.io/Maths-solver/privacy.html
+          EOF
+          )
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest dist/* --clobber
+            gh release edit latest \
+              --title "راصد الحساب — أحدث نسخة جاهزة للتنزيل (Android APK)" \
+              --notes "$NOTES"
+          else
+            gh release create latest dist/* \
+              --title "راصد الحساب — أحدث نسخة جاهزة للتنزيل (Android APK)" \
+              --notes "$NOTES" \
+              --target "$GITHUB_REF_NAME"
+          fi
+
