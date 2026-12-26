@@ -149,14 +149,14 @@
             <ul>
                 <li><strong>الكاميرا (<code>CAMERA</code>) والفلاش (<code>FLASHLIGHT</code>):</strong> تُستخدم حصرياً لعرض البث المباشر داخل التطبيق ومساعدتك على تأطير المعادلة أو ورقة الدرجات وقراءتها. لا يقوم التطبيق بتسجيل الفيديو أو حفظ صور الكاميرا تلقائياً على خوادم خارجية.</li>
                 <li><strong>الصور المختارة من الجهاز:</strong> عند اختيار صورة من المعرض أو الملفات، تُقرأ داخل متصفح/عارض التطبيق لتحليل المنطقة المحددة فقط.</li>
-                <li><strong>مفتاح Gemini API والتخزين المحلي (<code>localStorage</code>):</strong> إذا أدخلت مفتاح Google Gemini API الخاص بك لتفعيل قراءة الخط اليدوي، يُحفظ محلياً على جهازك فقط (تحت المفتاح <code>smart_grade_gemini_api_key_v2</code>) ولا يُرسل إلى المطوّر أو إلى مستودع GitHub. كما يُحفظ سجل النتائج والتفضيلات داخل الذاكرة المحلية لجهازك.</li>
+                <li><strong>مفتاح Gemini API والتخزين المحلي (<code>localStorage</code>):</strong> إذا أدخلت مفتاح Google Gemini API الخاص بك لتفعيل قراءة الخط اليدوي، يُحفظ محلياً على جهازك فقط (تحت المفتاح <code>smart_grade_gemini_api_key_v3</code>) ولا يُرسل إلى المطوّر أو إلى مستودع GitHub. كما يُحفظ سجل النتائج والتفضيلات داخل الذاكرة المحلية لجهازك.</li>
             </ul>
         </section>
 
         <section>
             <h2>3. خدمات الطرف الثالث ومعالجة الصور</h2>
             <ul>
-                <li><strong>واجهة Google Gemini API:</strong> عند تشغيل الفحص الذكي، تُرسل <em>اللقطة المقصوصة داخل إطار التحديد فقط</em> مباشرةً عبر اتصال مشفّر (<code>HTTPS</code>) إلى <code>generativelanguage.googleapis.com</code> بغرض استخراج المعادلة الرياضية أو الدرجات. تخضع هذه المعالجة لسياسة خصوصية Google (<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>) وشروط Gemini API.</li>
+                <li><strong>واجهة Google Gemini API:</strong> عند تشغيل الفحص الذكي، تُرسل <em>اللقطة المقصوصة داخل إطار التحديد فقط</em> مباشرةً عبر اتصال مشفّر (<code>HTTPS</code>) إلى <code>generativelanguage.googleapis.com</code> أو <code>aiplatform.googleapis.com</code> (حسب نوع المفتاح <code>AIza</code> أو <code>AQ.</code>) بغرض استخراج المعادلة الرياضية أو الدرجات. تخضع هذه المعالجة لسياسة خصوصية Google (<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>) وشروط Gemini API.</li>
                 <li><strong>ملفات الواجهة والتصميم (CDNs):</strong> قد يُحمّل التطبيق الخطوط والأيقونات والتنسيقات من خدمات قياسية مثل Google Fonts وTailwind CSS وunpkg، وهي تخضع لسياسات الخصوصية الخاصة بمزوديها.</li>
                 <li><strong>عدم وجود إعلانات أو تتبّع:</strong> لا يحتوي التطبيق على شبكات إعلانية أو أدوات تحليل وتتبع سلوكي للمستخدمين.</li>
             </ul>
@@ -192,8 +192,8 @@
             </p>
             <ul>
                 <li><strong>Camera &amp; Flashlight:</strong> Used strictly for live framing and reading handwritten equations or grades. Video is never recorded or uploaded to developer servers.</li>
-                <li><strong>Local Storage:</strong> Any user-provided Gemini API key (<code>smart_grade_gemini_api_key_v2</code>) and app history are stored locally on the device only.</li>
-                <li><strong>Third-Party AI Processing:</strong> When smart scanning is triggered, only the cropped region of interest (ROI) image is transmitted over HTTPS directly to the Google Gemini API (<code>generativelanguage.googleapis.com</code>), subject to <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google's Privacy Policy</a>.</li>
+                <li><strong>Local Storage:</strong> Any user-provided Gemini API key (<code>smart_grade_gemini_api_key_v3</code>) and app history are stored locally on the device only.</li>
+                <li><strong>Third-Party AI Processing:</strong> When smart scanning is triggered, only the cropped region of interest (ROI) image is transmitted over HTTPS directly to the Google Gemini API (<code>generativelanguage.googleapis.com</code> or <code>aiplatform.googleapis.com</code>), subject to <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google's Privacy Policy</a>.</li>
                 <li><strong>Data Deletion:</strong> Remove your API key inside the app settings, clear app/browser storage, or uninstall the app to erase all local data.</li>
                 <li><strong>Contact:</strong> <a href="https://github.com/khalednsairatt3-hub/Maths-solver/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a></li>
             </ul>

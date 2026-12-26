@@ -2,9 +2,21 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#090d16">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="جامع الدرجات">
+    <meta name="format-detection" content="telephone=no">
+
+    <!-- Inline App Icons for iOS & Android Home Screen -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23090d16'/%3E%3Crect x='14' y='14' width='100' height='100' rx='22' fill='none' stroke='%2310b981' stroke-width='7'/%3E%3Ctext x='64' y='78' text-anchor='middle' font-family='Arial' font-weight='900' font-size='46' fill='%2334d399'%3EA+%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23090d16'/%3E%3Crect x='22' y='22' width='136' height='136' rx='32' fill='%230f172a' stroke='%2310b981' stroke-width='9'/%3E%3Ctext x='90' y='110' text-anchor='middle' font-family='Arial' font-weight='900' font-size='64' fill='%2334d399'%3EA+%3C/text%3E%3C/svg%3E">
+
     <title>جامع الدرجات وحلّال العمليات الذكي</title>
     <link rel="manifest" href="manifest.json" />
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Cairo -->
@@ -18,28 +30,53 @@
         * {
             font-family: 'Cairo', sans-serif;
             -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
             user-select: none;
             box-sizing: border-box;
+        }
+
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
         }
 
         html, body {
             margin: 0;
             padding: 0;
             width: 100%;
+            height: 100vh;
             height: 100dvh;
             overflow: hidden;
+            overscroll-behavior: none;
+            position: fixed;
+            inset: 0;
             background-color: #090d16;
             color: #f8fafc;
         }
 
-        /* Main Flex-Column Shell: Zero Overlap Guaranteed */
         #appShell {
             display: flex;
             flex-direction: column;
             width: 100%;
+            height: 100vh;
             height: 100dvh;
             overflow: hidden;
             background-color: #090d16;
+        }
+
+        .safe-top-header {
+            padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+            padding-right: calc(env(safe-area-inset-right, 0px) + 8px);
+            padding-left: calc(env(safe-area-inset-left, 0px) + 8px);
+            padding-bottom: 6px;
+        }
+
+        .safe-bottom-footer {
+            padding-top: 8px;
+            padding-right: calc(env(safe-area-inset-right, 0px) + 10px);
+            padding-left: calc(env(safe-area-inset-left, 0px) + 10px);
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
         }
 
         .glass-bar {
@@ -48,26 +85,24 @@
             -webkit-backdrop-filter: blur(12px);
         }
 
-        /* ROI Draggable & Resizable Scan Frame */
         #scanBox {
             position: absolute;
             box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.22);
-            border: 2px solid rgba(16, 185, 129, 0.82);
+            border: 2px solid rgba(16, 185, 129, 0.85);
             border-radius: 16px;
             touch-action: none;
             z-index: 15;
         }
 
         #scanBox.scan-math {
-            border-color: rgba(56, 189, 248, 0.88);
+            border-color: rgba(56, 189, 248, 0.9);
         }
 
         #scanBox.scan-frozen {
             border-color: rgba(245, 158, 11, 0.95);
-            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.42);
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.44);
         }
 
-        /* Touch-friendly Corner Handles */
         .roi-handle {
             position: absolute;
             width: 34px;
@@ -103,7 +138,6 @@
         .h-br { bottom: -9px; right: -9px; cursor: nwse-resize; }
         .h-br::after { border-bottom-width: 3.5px; border-right-width: 3.5px; border-bottom-right-radius: 7px; }
 
-        /* Edge Handles */
         .edge-bar {
             background: rgba(16, 185, 129, 0.85);
             border-radius: 99px;
@@ -117,11 +151,10 @@
         .h-l { position: absolute; left: -12px; top: 50%; transform: translateY(-50%); width: 24px; height: 46px; z-index: 24; display: flex; align-items: center; justify-content: center; touch-action: none; }
         .h-r { position: absolute; right: -12px; top: 50%; transform: translateY(-50%); width: 24px; height: 46px; z-index: 24; display: flex; align-items: center; justify-content: center; touch-action: none; }
 
-        /* Gentle Laser Scan Line */
         @keyframes scanGlide {
-            0% { top: 5%; opacity: 0.15; }
-            50% { top: 92%; opacity: 0.65; }
-            100% { top: 5%; opacity: 0.15; }
+            0% { top: 6%; opacity: 0.15; }
+            50% { top: 92%; opacity: 0.68; }
+            100% { top: 6%; opacity: 0.15; }
         }
         .laser-line {
             position: absolute;
@@ -133,7 +166,6 @@
             pointer-events: none;
         }
 
-        /* AR Interactive Badges inside ROI */
         .ar-badge {
             position: absolute;
             transform: translate(-50%, -50%);
@@ -152,12 +184,11 @@
             transition: transform 0.12s ease;
         }
         .ar-badge:active { transform: translate(-50%, -50%) scale(1.16); }
-        .ar-add { background: rgba(16, 185, 129, 0.92); color: #022c22; border: 1.5px solid #a7f3d0; }
-        .ar-sub { background: rgba(239, 68, 68, 0.92); color: #ffffff; border: 1.5px solid #fecaca; }
+        .ar-add { background: rgba(16, 185, 129, 0.93); color: #022c22; border: 1.5px solid #a7f3d0; }
+        .ar-sub { background: rgba(239, 68, 68, 0.93); color: #ffffff; border: 1.5px solid #fecaca; }
         .ar-ign { background: rgba(51, 65, 85, 0.85); color: #cbd5e1; border: 1px dashed #94a3b8; text-decoration: line-through; opacity: 0.78; }
-        .ar-math { background: rgba(14, 165, 233, 0.9); color: #082f49; border: 1.5px solid #bae6fd; pointer-events: none; }
+        .ar-math { background: rgba(14, 165, 233, 0.92); color: #082f49; border: 1.5px solid #bae6fd; pointer-events: none; }
 
-        /* Stacked Visual Fraction */
         .v-frac {
             display: inline-flex;
             flex-direction: column;
@@ -191,136 +222,123 @@
 <body>
 
     <div id="appShell">
-        <!-- ================= 1. ULTRA-COMPACT NON-CLIPPING TOP BAR (Fits 300px+ Screens) ================= -->
-        <header class="glass-bar shrink-0 border-b border-white/10 px-2 py-1.5 z-30">
+        <!-- 1. COMPACT TOP BAR -->
+        <header class="glass-bar safe-top-header shrink-0 border-b border-white/10 z-30">
             <div class="flex items-center justify-between gap-1 w-full">
-                <!-- Right: Mode Selector Pills (Fits neatly without clipping) -->
                 <div class="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-white/10 shrink-0">
                     <button data-mode="auto" class="mode-btn px-2 h-7 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 transition">تلقائي</button>
                     <button data-mode="grades" class="mode-btn px-1.5 h-7 rounded-lg text-[11px] font-bold text-slate-300 transition">درجات</button>
                     <button data-mode="math" class="mode-btn px-1.5 h-7 rounded-lg text-[11px] font-bold text-slate-300 transition">عمليات</button>
                 </div>
 
-                <!-- Left: Compact Action Icons (All fit inside 310px total width!) -->
-                <div class="flex items-center gap-1 shrink-0">
-                    <!-- Switch / Restart Live Camera -->
-                    <button id="camSwitchBtn" title="تبديل / تشغيل الكاميرا" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-200 border border-white/10 flex items-center justify-center active:scale-90 transition">
-                        <i class="ph-bold ph-camera-rotate text-sm"></i>
+                <div class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+                    <button id="apiKeyBtn" title="إعداد مفتاح Gemini API (AQ. أو AIza)" class="relative w-7 h-7 rounded-lg bg-slate-800 text-amber-300 border border-white/10 flex items-center justify-center shrink-0 active:scale-90 transition">
+                        <i class="ph-bold ph-key text-sm"></i>
+                        <span id="keyDot" class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-950"></span>
                     </button>
 
-                    <!-- Upload Image from Gallery -->
-                    <button id="uploadBtn" title="اختيار صورة من الجهاز" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-200 border border-white/10 flex items-center justify-center active:scale-90 transition">
-                        <i class="ph-bold ph-image text-sm"></i>
+                    <button id="numFmtBtn" title="تبديل صيغة الأرقام (١٢٣ / 123)" class="px-1.5 h-7 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-400/30 text-[10px] font-black flex items-center justify-center shrink-0 active:scale-90 transition">
+                        123
                     </button>
 
-                    <!-- Handwritten Lab Demos Menu -->
-                    <button id="demoBtn" title="نماذج خط يدوي تجريبية" class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/35 flex items-center justify-center active:scale-90 transition">
-                        <i class="ph-bold ph-flask text-sm"></i>
-                    </button>
-
-                    <!-- Output Numeral Toggle (١٢٣ vs 123) -->
-                    <button id="numFmtBtn" title="تبديل صيغة الأرقام (١٢٣ / 123)" class="px-1.5 h-7 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-400/30 text-[10px] font-black flex items-center justify-center active:scale-90 transition">
-                        ١٢٣
-                    </button>
-
-                    <!-- Toggle AR Badges over ROI -->
-                    <button id="arToggleBtn" title="إظهار/إخفاء العلامات التفاعلية" class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center justify-center active:scale-90 transition">
+                    <button id="arToggleBtn" title="إظهار/إخفاء العلامات التفاعلية على الكاميرا" class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center justify-center shrink-0 active:scale-90 transition">
                         <i id="arEyeIcon" class="ph-bold ph-eye text-sm"></i>
                     </button>
 
-                    <!-- API Key Settings (For GitHub Pages External Hosting) -->
-                    <button id="apiKeyBtn" title="مفتاح Gemini API (للتشغيل على GitHub)" class="relative w-7 h-7 rounded-lg bg-slate-800 text-amber-300 border border-white/10 flex items-center justify-center active:scale-90 transition">
-                        <i class="ph-bold ph-key text-sm"></i>
-                        <span id="keyDot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400"></span>
+                    <button id="torchBtn" title="تشغيل الفلاش / الكشاف" class="hidden w-7 h-7 rounded-lg bg-slate-800 text-amber-300 border border-white/10 items-center justify-center shrink-0 active:scale-90 transition">
+                        <i id="torchIcon" class="ph-bold ph-flashlight text-sm"></i>
+                    </button>
+
+                    <button id="uploadBtn" title="رفع صورة أو التقاط بكاميرا الهاتف" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-200 border border-white/10 flex items-center justify-center shrink-0 active:scale-90 transition">
+                        <i class="ph-bold ph-image text-sm"></i>
+                    </button>
+
+                    <button id="demoBtn" title="المختبر التجريبي (أوراق يدوية جاهزة)" class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/35 flex items-center justify-center shrink-0 active:scale-90 transition">
+                        <i class="ph-bold ph-flask text-sm"></i>
+                    </button>
+
+                    <button id="camSwitchBtn" title="تبديل / تشغيل الكاميرا" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-200 border border-white/10 flex items-center justify-center shrink-0 active:scale-90 transition">
+                        <i class="ph-bold ph-camera-rotate text-sm"></i>
+                    </button>
+
+                    <button id="installAppBtn" title="تثبيت كتطبيق على الهاتف" class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 flex items-center justify-center shrink-0 active:scale-90 transition">
+                        <i class="ph-bold ph-device-mobile-speaker text-sm"></i>
                     </button>
                 </div>
             </div>
         </header>
 
-        <!-- ================= 2. OPEN CAMERA VIEWPORT (Flex-1: ~75% Open Visibility, Never Clipped) ================= -->
+        <!-- 2. WIDE OPEN CAMERA VIEWPORT -->
         <main id="viewportArea" class="relative flex-1 min-h-0 w-full overflow-hidden bg-slate-950">
-            <!-- Direct High-Visibility Live Video -->
-            <video id="cameraVideo" autoplay playsinline webkit-playsinline muted class="w-full h-full object-cover opacity-100 block"></video>
-
-            <!-- Canvas for Built-in Handwritten Demos & Uploaded Gallery Photos -->
+            <video id="cameraVideo" autoplay playsinline webkit-playsinline muted class="w-full h-full object-cover opacity-100 block pointer-events-none"></video>
             <canvas id="paperCanvas" class="hidden absolute inset-0 w-full h-full object-cover"></canvas>
-
-            <!-- Canvas for Frozen Snapshot (`تثبيت`) -->
             <canvas id="freezeCanvas" class="hidden absolute inset-0 w-full h-full object-cover pointer-events-none z-10"></canvas>
 
-            <!-- Top Floating Sub-bar inside Camera Area (8px margin, never overlaps header!) -->
             <div class="absolute top-2 inset-x-2 z-20 flex items-center justify-between gap-1 pointer-events-none">
-                <!-- Live Scan Status Pill -->
-                <button id="statusPill" type="button" class="pointer-events-auto max-w-[56%] px-2.5 py-1 rounded-full bg-slate-950/85 border border-white/15 text-[10px] font-bold text-emerald-300 flex items-center gap-1.5 shadow-md truncate active:scale-95 transition">
+                <button id="statusPill" type="button" class="pointer-events-auto max-w-[52%] px-2.5 py-1 rounded-full bg-slate-950/85 border border-white/15 text-[10px] font-bold text-emerald-300 flex items-center gap-1.5 shadow-md truncate active:scale-95 transition">
                     <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
                     <span id="statusText" class="truncate">جاهز للمسح التلقائي</span>
                 </button>
 
-                <!-- Quick ROI Shape Pills + Next Demo Button -->
-                <div class="pointer-events-auto flex items-center gap-1 shrink-0">
+                <div class="pointer-events-auto flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar">
                     <button id="nextDemoPill" type="button" class="hidden px-2 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold items-center gap-0.5 shadow active:scale-95">
                         <i class="ph-bold ph-arrows-clockwise text-[11px]"></i>
                         <span>نموذج آخر</span>
                     </button>
-                    <button data-shape="column" class="shape-btn px-2 py-1 rounded-full bg-slate-950/80 border border-white/15 text-[10px] font-bold text-slate-300 active:scale-95">عمودي</button>
-                    <button data-shape="square" class="shape-btn px-2 py-1 rounded-full bg-slate-950/80 border border-emerald-400/40 text-[10px] font-bold text-emerald-300 active:scale-95">مربع</button>
-                    <button data-shape="wide" class="shape-btn px-2 py-1 rounded-full bg-slate-950/80 border border-white/15 text-[10px] font-bold text-sky-300 active:scale-95">أفقي</button>
+                    <button data-shape="column" class="shape-btn px-2 py-1 rounded-full bg-slate-950/80 border border-white/15 text-[9.5px] font-bold text-slate-300 active:scale-95 whitespace-nowrap">عمودي للدرجات</button>
+                    <button data-shape="square" class="shape-btn px-2 py-1 rounded-full bg-slate-950/80 border border-emerald-400/40 text-[9.5px] font-bold text-emerald-300 active:scale-95 whitespace-nowrap">مربع واسع</button>
+                    <button data-shape="wide" class="shape-btn px-2 py-1 rounded-full bg-slate-950/80 border border-white/15 text-[9.5px] font-bold text-slate-300 active:scale-95 whitespace-nowrap">أفقي للمعادلات</button>
                 </div>
             </div>
 
-            <!-- Interactive Camera Fallback Overlay (Shown ONLY if camera is blocked/unavailable & no demo/image active) -->
             <div id="cameraFallbackOverlay" class="hidden absolute inset-0 z-25 flex-col items-center justify-center bg-slate-950/92 p-4 text-center">
                 <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center mb-2.5">
                     <i class="ph-bold ph-video-camera text-2xl"></i>
                 </div>
                 <h2 class="text-sm font-extrabold text-white mb-1">الكاميرا جاهزة للتشغيل</h2>
                 <p id="fallbackReasonText" class="text-[11px] text-slate-400 max-w-xs mb-3 leading-relaxed">
-                    اضغط لتفعيل بث الكاميرا المباشر، أو جرّب أوراق الدرجات والكسور العربية المكتوبة يدوياً فوراً.
+                    اضغط لتفعيل بث الكاميرا المباشر على جهازك، أو التقط بكاميرا الهاتف الأصلية، أو جرّب الأوراق اليدوية فوراً.
                 </p>
-                <div class="flex flex-col w-full max-w-[240px] gap-2">
+                <div class="flex flex-col w-full max-w-[255px] gap-2">
                     <button id="retryCamBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition">
+                        <i class="ph-bold ph-video-camera text-base"></i>
+                        <span>تشغيل البث المباشر للكاميرا</span>
+                    </button>
+                    <button id="nativeCamCaptureBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/35 font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
                         <i class="ph-bold ph-camera text-base"></i>
-                        <span>📷 تشغيل الكاميرا</span>
+                        <span>التقاط سريع بكاميرا الهاتف الأصلية</span>
                     </button>
                     <button id="startDemoFromFallbackBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/35 font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
                         <i class="ph-bold ph-flask text-base"></i>
-                        <span>🧪 تجربة ورقة مكتوبة يدوياً</span>
+                        <span>تجربة ورقة مكتوبة يدوياً</span>
                     </button>
                     <button id="uploadFromFallbackBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/15 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
                         <i class="ph-bold ph-image text-base"></i>
-                        <span>🖼 اختيار صورة من الجهاز</span>
+                        <span>اختيار صورة من الاستوديو</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Draggable & Resizable ROI Scan Frame -->
             <div id="scanBox" style="left: 8%; top: 44px; width: 84%; height: 74%;">
-                <!-- Subtle Laser Indicator -->
                 <div id="laserLine" class="laser-line"></div>
-
-                <!-- AR Floating Badges Container -->
                 <div id="arBadgesContainer" class="absolute inset-0 overflow-visible pointer-events-auto"></div>
 
-                <!-- Manual Instant Scan Button inside bottom-left of ROI -->
                 <button id="instantScanBtn" type="button" class="absolute bottom-2 left-2 z-30 px-2.5 py-1 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-emerald-400/45 text-emerald-300 text-[10px] font-extrabold flex items-center gap-1 shadow-lg active:scale-90 transition">
                     <i id="instantScanIcon" class="ph-fill ph-lightning text-xs text-amber-300"></i>
                     <span>مسح الآن</span>
                 </button>
 
-                <!-- 4 Corner Handles -->
                 <div data-handle="tl" class="roi-handle h-tl"></div>
                 <div data-handle="tr" class="roi-handle h-tr"></div>
                 <div data-handle="bl" class="roi-handle h-bl"></div>
                 <div data-handle="br" class="roi-handle h-br"></div>
 
-                <!-- 4 Edge Handles -->
                 <div data-handle="t" class="h-t"><span class="edge-bar w-7 h-1"></span></div>
                 <div data-handle="b" class="h-b"><span class="edge-bar w-7 h-1"></span></div>
                 <div data-handle="l" class="h-l"><span class="edge-bar w-1 h-7"></span></div>
                 <div data-handle="r" class="h-r"><span class="edge-bar w-1 h-7"></span></div>
             </div>
 
-            <!-- Mini Toast Notification -->
             <div id="toastEl" class="pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 z-40 opacity-0 transition-opacity duration-200">
                 <div class="px-3 py-1 rounded-full bg-slate-900/95 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold shadow-xl whitespace-nowrap">
                     <span id="toastMsg">تم التحديث</span>
@@ -328,24 +346,20 @@
             </div>
         </main>
 
-        <!-- ================= 3. COMPACT BOTTOM RESULT PANEL (Safe Spacing for Mobile Host Overlays) ================= -->
-        <footer class="glass-bar shrink-0 border-t border-white/15 px-2.5 pt-2 pb-3 z-30">
-            <!-- Row 1: Scrollable Breakdown Chips / Math Expression + Steps/Edit Button -->
+        <!-- 3. COMPACT BOTTOM RESULT PANEL -->
+        <footer class="glass-bar safe-bottom-footer shrink-0 border-t border-white/15 z-30">
             <div class="flex items-center gap-1.5 pb-1.5 mb-1.5 border-b border-white/10">
                 <div id="breakdownStrip" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[30px]">
                     <span class="text-[11px] text-slate-300 truncate">وجّه الإطار نحو الدرجات أو المعادلة (مثل <b class="text-sky-300">٣٠/٢٠ × ٢٠/٤٥ =</b>)</span>
                 </div>
 
-                <!-- Steps / Edit Trigger -->
                 <button id="openEditorBtn" type="button" class="shrink-0 px-2 h-7 rounded-lg bg-sky-500/20 border border-sky-400/35 text-sky-300 text-[10px] font-extrabold flex items-center gap-1 active:scale-95 transition">
                     <i class="ph-bold ph-pencil-simple text-xs"></i>
                     <span>خطوات / تعديل</span>
                 </button>
             </div>
 
-            <!-- Row 2: Big Result Readout + Side-Aligned Action Buttons (Avoids dead-center bottom overlap) -->
             <div class="flex items-center justify-between gap-2">
-                <!-- Right Side: Result Display & Freeze Button -->
                 <div class="flex items-center gap-2 min-w-0">
                     <button id="freezeBtn" type="button" class="h-10 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1 shadow-md shrink-0 active:scale-95 transition">
                         <i id="freezeIcon" class="ph-fill ph-pause text-sm"></i>
@@ -363,7 +377,6 @@
                     </div>
                 </div>
 
-                <!-- Left Side: Save to History + Reset + History Drawer -->
                 <div class="flex items-center gap-1 shrink-0">
                     <button id="resetBtn" type="button" title="تصفير النتيجة" class="w-9 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 flex items-center justify-center active:scale-95 transition">
                         <i class="ph-bold ph-arrow-counter-clockwise text-sm"></i>
@@ -383,12 +396,12 @@
         </footer>
     </div>
 
-    <!-- Hidden File Input & Offscreen Processing Canvases -->
     <input id="fileInputEl" type="file" accept="image/*" class="hidden">
+    <input id="nativeCameraInputEl" type="file" accept="image/*" capture="environment" class="hidden">
     <canvas id="cropCanvas" class="hidden"></canvas>
     <canvas id="diffCanvas" width="48" height="48" class="hidden"></canvas>
 
-    <!-- ================= 4. STEPS & MANUAL MATH / GRADE EDITOR MODAL ================= -->
+    <!-- 4. STEPS & MANUAL MATH / GRADE EDITOR MODAL -->
     <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
         <div class="glass-bar w-full max-w-md rounded-3xl p-4 border border-slate-700 shadow-2xl flex flex-col max-h-[88dvh]">
             <div class="flex items-center justify-between mb-2.5">
@@ -401,9 +414,8 @@
                 </button>
             </div>
 
-            <!-- Step-by-Step Solution Box -->
             <div id="stepsBox" class="rounded-2xl bg-slate-900/95 border border-sky-500/25 p-3 mb-3 overflow-y-auto max-h-40 space-y-1.5 text-xs text-slate-200">
-                <p class="text-slate-400">وجه الكاميرا نحو أي عملية حسابية أو درجات لعرض خطوات التفصيل هنا...</p>
+                <p class="text-slate-400">وجّه الكاميرا نحو أي عملية حسابية أو درجات لعرض خطوات التفصيل والتبسيط هنا...</p>
             </div>
 
             <label class="text-[11px] font-bold text-slate-300 mb-1">تعديل المعادلة أو كتابة عملية (مثل (30/20)*(20/45)):</label>
@@ -412,7 +424,6 @@
                 <button id="clearFormulaBtn" type="button" class="px-2.5 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold">مسح</button>
             </div>
 
-            <!-- Math & Arabic Digits Keypad -->
             <div class="grid grid-cols-5 gap-1.5" dir="ltr">
                 <button data-k="(" class="k-btn h-9 rounded-xl bg-slate-800 text-sky-300 font-bold text-sm">(</button>
                 <button data-k=")" class="k-btn h-9 rounded-xl bg-slate-800 text-sky-300 font-bold text-sm">)</button>
@@ -445,7 +456,7 @@
         </div>
     </div>
 
-    <!-- ================= 5. HANDWRITTEN LAB DEMOS PICKER MODAL (🧪) ================= -->
+    <!-- 5. HANDWRITTEN LAB DEMOS PICKER MODAL -->
     <div id="demoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
         <div class="glass-bar w-full max-w-sm rounded-3xl p-4 border border-amber-400/35 shadow-2xl">
             <div class="flex items-center justify-between mb-3">
@@ -460,7 +471,7 @@
             <div class="space-y-2">
                 <button data-demo="0" class="demo-pick-btn w-full text-right p-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-white/10 transition">
                     <div class="text-xs font-extrabold text-sky-300">١. ضرب كسور عربية مكتوبة يدوياً</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">الصورة اليدوية: <span dir="ltr">= ٢٠/٤٥ × ٣٠/٢٠</span> (الناتج: ٢/٣)</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">المعادلة اليدوية: <span dir="ltr">= ٢٠/٤٥ × ٣٠/٢٠</span> (الناتج: ٢/٣)</div>
                 </button>
                 <button data-demo="1" class="demo-pick-btn w-full text-right p-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-white/10 transition">
                     <div class="text-xs font-extrabold text-emerald-300">٢. ورقة امتحان (السؤال الأول .. الرابع)</div>
@@ -478,7 +489,7 @@
         </div>
     </div>
 
-    <!-- ================= 6. SAVED HISTORY DRAWER ================= -->
+    <!-- 6. SAVED HISTORY DRAWER -->
     <div id="logModal" class="fixed inset-0 z-50 hidden flex-col justify-end bg-black/70 backdrop-blur-sm">
         <div class="glass-bar w-full max-h-[75dvh] rounded-t-3xl p-4 flex flex-col border-t border-slate-700">
             <div class="flex items-center justify-between mb-3">
@@ -496,7 +507,7 @@
             <div class="flex items-center gap-2 pt-2 border-t border-white/10">
                 <button id="copyHistoryBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1">
                     <i class="ph-bold ph-copy"></i>
-                    <span>نسخ السجل</span>
+                    <span>نسخ / تصدير السجل</span>
                 </button>
                 <button id="clearHistoryBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-xs">
                     مسح الكل
@@ -505,37 +516,44 @@
         </div>
     </div>
 
-    <!-- ================= 7. OPTIONAL GEMINI API KEY MODAL (For GitHub Pages Hosting) ================= -->
+    <!-- 7. GEMINI API KEY MODAL (Supports AQ. & AIza) -->
     <div id="apiKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
         <div class="glass-bar w-full max-w-md rounded-3xl p-4 border border-amber-400/35 shadow-2xl">
             <div class="flex items-center justify-between mb-2">
                 <h3 class="text-sm font-extrabold text-amber-300 flex items-center gap-1.5">
                     <i class="ph-fill ph-key text-lg"></i>
-                    <span>إعداد مفتاح Gemini (للاستضافة الخارجية GitHub)</span>
+                    <span>إعداد مفتاح Gemini API (يدعم AQ. و AIza)</span>
                 </h3>
                 <button id="closeKeyModalBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center">
                     <i class="ph-bold ph-x"></i>
                 </button>
             </div>
 
-            <p class="text-[11px] text-slate-300 leading-relaxed mb-2.5">
-                داخل معاينة المنصة هنا يعمل التطبيق تلقائياً بدون مفتاح. أما عند رفعه على <b>GitHub Pages</b>، ألصق مفتاحك المجاني من
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline font-extrabold">Google AI Studio</a>:
+            <p class="text-[11px] text-slate-300 leading-relaxed mb-2">
+                ألصق مفتاحك المجاني من
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline font-extrabold">Google AI Studio</a>
+                سواء كان يبدأ بـ <code class="text-amber-300 font-mono">AQ.</code> أو <code class="text-emerald-300 font-mono">AIza</code>:
             </p>
 
+            <div class="flex items-center gap-1.5 mb-2 text-[10px] text-slate-400">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono">AQ.... ✓ مدعوم</span>
+                <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/25 font-mono">AIza... ✓ مدعوم</span>
+                <span>يُحفظ في جهازك فقط</span>
+            </div>
+
             <div class="relative mb-2.5">
-                <input id="customKeyInput" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIzaSy..." class="w-full pl-3 pr-9 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-emerald-300 font-mono text-xs focus:outline-none focus:border-amber-400">
+                <input id="customKeyInput" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIza... أو AQ...." class="w-full pl-3 pr-9 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-emerald-300 font-mono text-xs focus:outline-none focus:border-amber-400">
                 <button id="toggleKeyEyeBtn" type="button" class="absolute inset-y-0 right-2.5 flex items-center text-slate-400">
                     <i id="keyEyeIcon" class="ph-bold ph-eye text-sm"></i>
                 </button>
             </div>
 
-            <div id="keyStatusBanner" class="hidden text-[11px] font-bold text-center py-1.5 px-2 rounded-xl mb-2.5"></div>
+            <div id="keyStatusBanner" class="hidden text-[11px] font-bold leading-relaxed py-2 px-3 rounded-xl mb-2.5 break-words"></div>
 
             <div class="flex items-center gap-2">
-                <button id="saveKeyBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <button id="saveKeyBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
                     <i id="saveKeyIcon" class="ph-bold ph-check-circle text-sm"></i>
-                    <span>حفظ واختبار المفتاح</span>
+                    <span>حفظ وتجربة الاتصال الآن</span>
                 </button>
                 <button id="removeKeyBtn" type="button" class="px-3 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-xs">
                     حذف
@@ -544,41 +562,217 @@
         </div>
     </div>
 
-    <!-- ================= 8. APPLICATION SCRIPT ================= -->
+    <!-- 8. INSTALL AS MOBILE APP MODAL -->
+    <div id="installModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+        <div class="glass-bar w-full max-w-sm rounded-3xl p-4 border border-indigo-400/35 shadow-2xl">
+            <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-sm font-extrabold text-indigo-300 flex items-center gap-1.5">
+                    <i class="ph-bold ph-device-mobile-speaker text-lg"></i>
+                    <span>تثبيت التطبيق على الهاتف</span>
+                </h3>
+                <button id="closeInstallModalBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <button id="pwaDirectInstallBtn" type="button" class="hidden w-full py-2.5 px-3 mb-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs items-center justify-center gap-1.5 shadow-lg active:scale-95 transition">
+                <i class="ph-bold ph-download-simple text-base"></i>
+                <span>تثبيت مباشر الآن على جهازك</span>
+            </button>
+
+            <div class="space-y-2.5 text-xs text-slate-200">
+                <div id="iosInstallBox" class="p-3 rounded-2xl bg-slate-900/95 border border-white/10">
+                    <div class="font-extrabold text-sky-300 mb-1 flex items-center gap-1.5">
+                        <i class="ph-fill ph-apple-logo text-base"></i>
+                        <span>لأجهزة iPhone و iPad (متصفح Safari):</span>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-300 leading-relaxed">
+                        <li>اضغط زر <b>المشاركة (Share)</b> <i class="ph-bold ph-export text-sky-300"></i> أسفل المتصفح.</li>
+                        <li>اختر <b>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</b>.</li>
+                        <li>اضغط <b>إضافة (Add)</b> ليفتح بملء الشاشة كتطبيق مستقل.</li>
+                    </ol>
+                </div>
+
+                <div id="androidInstallBox" class="p-3 rounded-2xl bg-slate-900/95 border border-white/10">
+                    <div class="font-extrabold text-emerald-300 mb-1 flex items-center gap-1.5">
+                        <i class="ph-fill ph-android-logo text-base"></i>
+                        <span>لأجهزة Android (متصفح Chrome / Samsung):</span>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-300 leading-relaxed">
+                        <li>اضغط قائمة المتصفح <b>(⋮)</b> في الأعلى أو الأسفل.</li>
+                        <li>اختر <b>تثبيت التطبيق (Install app)</b> أو <b>الإضافة إلى الشاشة الرئيسية</b>.</li>
+                    </ol>
+                </div>
+
+                <button id="modalNativeCamBtn" type="button" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/25 font-bold text-[11px] flex items-center justify-center gap-1.5">
+                    <i class="ph-bold ph-camera"></i>
+                    <span>فتح كاميرا الهاتف الأصلية لالتقاط ورقة</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. CORE APPLICATION SCRIPT -->
     <script>
-        // =========================================================================
-        // 1. SAFE STORAGE WRAPPER (Prevents SecurityError crash in sandboxed iframes!)
-        // =========================================================================
-        const apiKey = ""; // Kept empty at top-level so Canvas runtime injects credentials automatically
-        const KEY_STORAGE_ID = "smart_grade_gemini_api_key_v2";
+        const apiKey = "";
+        const KEY_STORAGE_ID = "smart_grade_gemini_api_key_v3";
+        const ROUTE_CACHE_ID = "smart_grade_cached_route_v3";
         const memoryStore = {};
 
         const safeStorage = {
             get(k) {
                 try {
                     const val = window.localStorage.getItem(k);
-                    return val !== null ? val : (memoryStore[k] || "");
-                } catch (e) {
-                    return memoryStore[k] || "";
-                }
+                    if (val !== null && val !== undefined) return val;
+                } catch (_) {}
+                return memoryStore[k] || "";
             },
             set(k, v) {
                 memoryStore[k] = String(v);
-                try {
-                    window.localStorage.setItem(k, String(v));
-                } catch (e) {}
+                try { window.localStorage.setItem(k, String(v)); } catch (_) {}
             },
             remove(k) {
                 delete memoryStore[k];
-                try {
-                    window.localStorage.removeItem(k);
-                } catch (e) {}
+                try { window.localStorage.removeItem(k); } catch (_) {}
             }
         };
 
-        // =========================================================================
-        // 2. ARABIC / WESTERN NUMERAL HELPERS & EXACT RATIONAL FRACTION ENGINE
-        // =========================================================================
+        (function migrateLegacyKey() {
+            if (!safeStorage.get(KEY_STORAGE_ID)) {
+                const oldKey = safeStorage.get("smart_grade_gemini_api_key_v2");
+                if (oldKey) safeStorage.set(KEY_STORAGE_ID, oldKey);
+            }
+        })();
+
+        function sanitizeApiKey(rawKey) {
+            if (!rawKey) return "";
+            return String(rawKey)
+                .replace(/[\u200B-\u200D\uFEFF]/g, "")
+                .trim()
+                .replace(/^["'`]+|["'`]+$/g, "")
+                .replace(/^Bearer\s+/i, "")
+                .trim();
+        }
+
+        const IS_GITHUB_HOST = /github\.io$/i.test(window.location.hostname || "");
+        const ua = navigator.userAgent || "";
+        const IS_IOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const IS_ANDROID = /Android/i.test(ua);
+
+        let sharedAudioCtx = null;
+        function unlockMobileAudio() {
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+                if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume().catch(() => {});
+            } catch (_) {}
+        }
+        window.addEventListener("touchstart", unlockMobileAudio, { passive: true, once: true });
+        window.addEventListener("pointerdown", unlockMobileAudio, { passive: true, once: true });
+
+        function triggerFeedback(kind = "soft") {
+            try {
+                if (typeof navigator.vibrate === "function") navigator.vibrate(kind === "success" ? 18 : 8);
+            } catch (_) {}
+            try {
+                if (sharedAudioCtx && sharedAudioCtx.state === "running" && kind === "success") {
+                    const osc = sharedAudioCtx.createOscillator();
+                    const gain = sharedAudioCtx.createGain();
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(880, sharedAudioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.025, sharedAudioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, sharedAudioCtx.currentTime + 0.08);
+                    osc.connect(gain);
+                    gain.connect(sharedAudioCtx.destination);
+                    osc.start();
+                    osc.stop(sharedAudioCtx.currentTime + 0.085);
+                }
+            } catch (_) {}
+        }
+
+        function injectDynamicManifest() {
+            if (document.querySelector('link[rel="manifest"]')) return;
+            try {
+                const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23090d16'/%3E%3Crect x='20' y='20' width='152' height='152' rx='32' fill='%230f172a' stroke='%2310b981' stroke-width='10'/%3E%3Ctext x='96' y='118' text-anchor='middle' font-family='Arial' font-weight='900' font-size='70' fill='%2334d399'%3EA+%3C/text%3E%3C/svg%3E";
+                const manifest = {
+                    name: "جامع الدرجات وحلّال العمليات الذكي",
+                    short_name: "جامع الدرجات",
+                    description: "مسح فوري لدرجات الامتحانات والكسور والعمليات الحسابية المكتوبة يدوياً",
+                    dir: "rtl",
+                    lang: "ar",
+                    display: "standalone",
+                    orientation: "portrait",
+                    background_color: "#090d16",
+                    theme_color: "#090d16",
+                    icons: [{ src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" }]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+                const link = document.createElement("link");
+                link.rel = "manifest";
+                link.href = URL.createObjectURL(blob);
+                document.head.appendChild(link);
+            } catch (_) {}
+        }
+        injectDynamicManifest();
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById("toastEl");
+            const txt = document.getElementById("toastMsg");
+            if (!el || !txt) return;
+            txt.textContent = msg;
+            el.classList.remove("opacity-0");
+            el.classList.add("opacity-100");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove("opacity-100");
+                el.classList.add("opacity-0");
+            }, 2200);
+        }
+
+        function setStatus(kind, message) {
+            const pill = document.getElementById("statusPill");
+            const dot = document.getElementById("statusDot");
+            const txt = document.getElementById("statusText");
+            if (!pill || !dot || !txt) return;
+
+            txt.textContent = message;
+            if (kind === "scanning") {
+                pill.className = "pointer-events-auto max-w-[54%] px-2.5 py-1 rounded-full bg-slate-950/90 border border-sky-400/45 text-[10px] font-bold text-sky-300 flex items-center gap-1.5 shadow-md truncate active:scale-95 transition";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping shrink-0";
+            } else if (kind === "needkey") {
+                state.needsExternalKey = true;
+                pill.className = "pointer-events-auto max-w-[58%] px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-400/60 text-[10px] font-extrabold text-amber-300 flex items-center gap-1.5 shadow-md truncate active:scale-95 transition";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0";
+            } else if (kind === "moving") {
+                pill.className = "pointer-events-auto max-w-[54%] px-2.5 py-1 rounded-full bg-slate-950/85 border border-amber-400/35 text-[10px] font-bold text-amber-200 flex items-center gap-1.5 shadow-md truncate active:scale-95 transition";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0";
+            } else if (kind === "done") {
+                pill.className = "pointer-events-auto max-w-[54%] px-2.5 py-1 rounded-full bg-slate-950/85 border border-emerald-400/50 text-[10px] font-extrabold text-emerald-300 flex items-center gap-1.5 shadow-md truncate active:scale-95 transition";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0";
+            } else {
+                pill.className = "pointer-events-auto max-w-[54%] px-2.5 py-1 rounded-full bg-slate-950/85 border border-white/15 text-[10px] font-bold text-slate-200 flex items-center gap-1.5 shadow-md truncate active:scale-95 transition";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0";
+            }
+        }
+
+        function updateKeyBadge() {
+            const dot = document.getElementById("keyDot");
+            const btn = document.getElementById("apiKeyBtn");
+            if (!dot || !btn) return;
+            const savedKey = sanitizeApiKey(safeStorage.get(KEY_STORAGE_ID));
+            const isReady = Boolean(savedKey) || (!IS_GITHUB_HOST && !state.needsExternalKey);
+
+            if (isReady) {
+                dot.className = "absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-950";
+                btn.classList.remove("border-amber-400/60", "bg-amber-500/20");
+            } else {
+                dot.className = "absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse ring-2 ring-slate-950";
+                btn.classList.add("border-amber-400/60", "bg-amber-500/20");
+            }
+        }
+
         const ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
 
         function toWesternDigits(str) {
@@ -602,7 +796,6 @@
             return s;
         }
 
-        // Exact BigInt GCD Rational Arithmetic for Fraction Operations (e.g. 30/20 * 20/45 = 2/3)
         function gcdBig(a, b) {
             a = a < 0n ? -a : a;
             b = b < 0n ? -b : b;
@@ -633,7 +826,6 @@
             sub(o) { return new Frac(this.n * o.d - o.n * this.d, this.d * o.d); }
             mul(o) { return new Frac(this.n * o.n, this.d * o.d); }
             div(o) { return new Frac(this.n * o.d, this.d * o.n); }
-            toNumber() { return Number(this.n) / Number(this.d); }
         }
 
         function tokenizeMath(expr) {
@@ -655,7 +847,6 @@
                     tokens.push({ type: "fn", val: "sqrt" });
                     i += 4;
                 } else if ("+-*/^()%".includes(ch)) {
-                    // Insert implicit multiplication e.g. (30/20)(20/45) or 2(3+4)
                     if (ch === "(" && tokens.length > 0) {
                         const prev = tokens[tokens.length - 1];
                         if (prev.type === "num" || prev.val === ")" || prev.val === "%") {
@@ -804,7 +995,6 @@
         }
 
         function renderPrettyFormulaHTML(formula, direction = "rtl") {
-            // Convert parenthesized or direct fractions like (30/20)*(20/45) into visual stacked fractions
             let html = formula
                 .replace(/\((\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)\)/g, (_, a, b) => renderStackedFractionHTML(a, b, "text-xs text-sky-300"))
                 .replace(/\b(\d+)\/(\d+)\b/g, (_, a, b) => renderStackedFractionHTML(a, b, "text-xs text-sky-300"))
@@ -822,23 +1012,23 @@
             </div>`;
         }
 
-        // =========================================================================
-        // 3. APPLICATION STATE
-        // =========================================================================
         const state = {
             stream: null,
             facingMode: "environment",
-            source: "camera", // 'camera' | 'demo' | 'upload'
+            torchSupported: false,
+            torchOn: false,
+            deferredInstallPrompt: null,
+            source: "camera",
             demoIdx: 0,
             uploadedImg: null,
 
-            mode: "auto", // 'auto' | 'grades' | 'math'
-            resultKind: "none", // 'grades' | 'math' | 'none'
+            mode: "auto",
+            resultKind: "none",
             arabicOut: false,
             showAr: true,
             isFrozen: false,
             isScanning: false,
-            needsExternalKey: false,
+            needsExternalKey: IS_GITHUB_HOST && !sanitizeApiKey(safeStorage.get(KEY_STORAGE_ID)),
 
             roi: { left: 20, top: 48, width: 260, height: 240 },
             draggingRoi: false,
@@ -865,73 +1055,259 @@
             history: []
         };
 
-        // =========================================================================
-        // 4. UI HELPERS & STATUS UPDATES
-        // =========================================================================
-        function showToast(msg) {
-            const el = document.getElementById("toastEl");
-            document.getElementById("toastMsg").textContent = msg;
-            el.classList.remove("opacity-0");
-            el.classList.add("opacity-100");
-            clearTimeout(window._toastT);
-            window._toastT = setTimeout(() => {
-                el.classList.remove("opacity-100");
-                el.classList.add("opacity-0");
-            }, 2200);
-        }
+        function buildExternalKeyRoutes(cleanKey) {
+            const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+            const allRoutes = [];
 
-        function setStatus(kind, text) {
-            const pill = document.getElementById("statusPill");
-            const dot = document.getElementById("statusDot");
-            const lbl = document.getElementById("statusText");
-            lbl.textContent = text;
-
-            if (kind === "needkey") {
-                state.needsExternalKey = true;
-                document.getElementById("keyDot").classList.remove("hidden");
-                pill.className = "pointer-events-auto max-w-[68%] px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 border border-amber-200 text-[10px] font-extrabold flex items-center gap-1.5 shadow-lg truncate active:scale-95 transition";
-                dot.className = "w-1.5 h-1.5 rounded-full bg-slate-950 shrink-0";
-                return;
+            for (const model of models) {
+                allRoutes.push(
+                    {
+                        id: `gemini_hdr_${model}`,
+                        label: `Gemini API (Header • ${model})`,
+                        url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+                        headers: { "Content-Type": "application/json", "x-goog-api-key": cleanKey }
+                    },
+                    {
+                        id: `gemini_qry_${model}`,
+                        label: `Gemini API (URL • ${model})`,
+                        url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+                        headers: { "Content-Type": "application/json" }
+                    },
+                    {
+                        id: `vertex_qry_${model}`,
+                        label: `Vertex AI Express (URL • ${model})`,
+                        url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+                        headers: { "Content-Type": "application/json" }
+                    },
+                    {
+                        id: `vertex_hdr_${model}`,
+                        label: `Vertex AI Express (Header • ${model})`,
+                        url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent`,
+                        headers: { "Content-Type": "application/json", "x-goog-api-key": cleanKey }
+                    }
+                );
             }
 
-            pill.className = "pointer-events-auto max-w-[58%] px-2.5 py-1 rounded-full bg-slate-950/85 border border-white/15 text-[10px] font-bold text-emerald-300 flex items-center gap-1.5 shadow-md truncate active:scale-95 transition";
-            if (kind === "scanning") {
-                dot.className = "w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping shrink-0";
-            } else if (kind === "moving") {
-                dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0";
-            } else if (kind === "done") {
-                dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0";
-            } else {
-                dot.className = "w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0";
+            const keyFingerprint = cleanKey.slice(0, 8) + "_" + cleanKey.length;
+            const cachedRaw = safeStorage.get(ROUTE_CACHE_ID);
+            if (cachedRaw) {
+                try {
+                    const parsed = JSON.parse(cachedRaw);
+                    if (parsed && parsed.fp === keyFingerprint && parsed.routeId) {
+                        const idx = allRoutes.findIndex(r => r.id === parsed.routeId);
+                        if (idx > 0) {
+                            const [winner] = allRoutes.splice(idx, 1);
+                            allRoutes.unshift(winner);
+                        }
+                    }
+                } catch (_) {}
             }
+
+            return { routes: allRoutes, keyFingerprint };
         }
 
-        function updateKeyBadge() {
-            const hasCustom = Boolean(safeStorage.get(KEY_STORAGE_ID).trim());
-            const dot = document.getElementById("keyDot");
-            if (hasCustom) {
-                dot.className = "absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400";
-                dot.classList.remove("hidden");
-            } else if (state.needsExternalKey) {
-                dot.className = "absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400 animate-ping";
-                dot.classList.remove("hidden");
-            } else {
-                dot.classList.add("hidden");
-            }
+        function buildBuiltInPreviewRoutes() {
+            return [
+                {
+                    id: "preview_3_flash",
+                    label: "Canvas Preview (gemini-3-flash-preview)",
+                    url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
+                    headers: { "Content-Type": "application/json" }
+                },
+                {
+                    id: "preview_25_flash",
+                    label: "Canvas Preview (gemini-2.5-flash-preview-09-2025)",
+                    url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`,
+                    headers: { "Content-Type": "application/json" }
+                }
+            ];
         }
 
-        // =========================================================================
-        // 5. BULLETPROOF PROGRESSIVE CAMERA INITIALIZATION & FALLBACK OVERLAY
-        // =========================================================================
+        function translateApiErrorArabic(status, techMsg) {
+            const msg = String(techMsg || "");
+            if (status === 401 || status === 403 || /API_KEY_INVALID|invalid api key|unauthenticated|permission_denied/i.test(msg)) {
+                return "المفتاح غير مفعّل أو تم حذفه أو لا يملك صلاحية الوصول للخدمة.";
+            }
+            if (status === 429 || /quota|rate|resource_exhausted/i.test(msg)) {
+                return "تم تجاوز حد الطلبات المؤقت (Quota/Rate Limit)؛ انتظر ثواني ثم أعد المحاولة.";
+            }
+            if (status === 404 || /not found|not supported/i.test(msg)) {
+                return "النموذج المطلوب غير مفعّل في مشروع هذا المفتاح.";
+            }
+            if (status === 400) {
+                return "رفض الخادم صيغة الطلب أو المفتاح في هذا المسار.";
+            }
+            if (status === 0) {
+                return "تعذر الاتصال بالخادم (تحقق من اتصال الإنترنت أو حظر الشبكة/CORS).";
+            }
+            return `خطأ من الخادم (HTTP ${status}).`;
+        }
+
+        async function executeSmartGeminiCall(payload, timeoutMs = 14000) {
+            const cleanKey = sanitizeApiKey(safeStorage.get(KEY_STORAGE_ID));
+
+            if (!cleanKey && IS_GITHUB_HOST) {
+                return {
+                    ok: false,
+                    authFailed: true,
+                    status: 401,
+                    arabicReason: "أدخل مفتاح Gemini API (سواء AQ. أو AIza) عبر أيقونة 🔑 بالأعلى.",
+                    techDetail: "No external API key saved on GitHub Pages host"
+                };
+            }
+
+            const usingExternal = Boolean(cleanKey);
+            const extPack = usingExternal ? buildExternalKeyRoutes(cleanKey) : null;
+            const routes = usingExternal ? extPack.routes : buildBuiltInPreviewRoutes();
+
+            let lastStatus = 0;
+            let lastTechDetail = "";
+            let sawAuthFailure = false;
+
+            for (let i = 0; i < routes.length; i++) {
+                const route = routes[i];
+                let backoff = 700;
+                const maxAttempts = (i === 0) ? 2 : 1;
+
+                for (let attempt = 0; attempt < maxAttempts; attempt++) {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+                    try {
+                        const resp = await fetch(route.url, {
+                            method: "POST",
+                            headers: route.headers,
+                            body: JSON.stringify(payload),
+                            signal: controller.signal
+                        });
+                        clearTimeout(timer);
+
+                        if (resp.ok) {
+                            const data = await resp.json();
+                            const txt = data?.candidates?.[0]?.content?.parts?.find(p => typeof p.text === "string")?.text || null;
+                            if (txt !== null) {
+                                if (usingExternal && extPack) {
+                                    safeStorage.set(ROUTE_CACHE_ID, JSON.stringify({
+                                        fp: extPack.keyFingerprint,
+                                        routeId: route.id
+                                    }));
+                                }
+                                return {
+                                    ok: true,
+                                    text: txt,
+                                    routeLabel: route.label,
+                                    authFailed: false
+                                };
+                            }
+                        }
+
+                        lastStatus = resp.status;
+                        const rawErr = await resp.text().catch(() => "");
+                        try {
+                            const jErr = JSON.parse(rawErr);
+                            lastTechDetail = jErr?.error?.message || jErr?.error?.status || rawErr.slice(0, 160);
+                        } catch (_) {
+                            lastTechDetail = rawErr.slice(0, 160);
+                        }
+
+                        if (resp.status === 401 || resp.status === 403 || /API_KEY|API key|credential|unauthenticated|PERMISSION_DENIED/i.test(lastTechDetail)) {
+                            sawAuthFailure = true;
+                            break;
+                        }
+
+                        if (resp.status === 429 || resp.status >= 500) {
+                            if (attempt + 1 < maxAttempts) {
+                                await new Promise(r => setTimeout(r, backoff));
+                                backoff *= 2;
+                                continue;
+                            }
+                        }
+                        break;
+                    } catch (netErr) {
+                        clearTimeout(timer);
+                        lastStatus = 0;
+                        lastTechDetail = netErr?.name === "AbortError" ? "انتهت مهلة الاتصال (Timeout 14s)" : (netErr?.message || "Network Fetch Error");
+                        break;
+                    }
+                }
+            }
+
+            return {
+                ok: false,
+                authFailed: sawAuthFailure,
+                status: lastStatus,
+                arabicReason: translateApiErrorArabic(lastStatus, lastTechDetail),
+                techDetail: lastTechDetail
+            };
+        }
+
         const videoEl = document.getElementById("cameraVideo");
         const paperCanvas = document.getElementById("paperCanvas");
         const freezeCanvas = document.getElementById("freezeCanvas");
         const fallbackOverlay = document.getElementById("cameraFallbackOverlay");
+        const torchBtn = document.getElementById("torchBtn");
+
+        function enforceIosInlineVideoAttributes() {
+            videoEl.muted = true;
+            videoEl.defaultMuted = true;
+            videoEl.playsInline = true;
+            videoEl.autoplay = true;
+            videoEl.setAttribute("playsinline", "");
+            videoEl.setAttribute("webkit-playsinline", "");
+            videoEl.setAttribute("muted", "");
+            videoEl.setAttribute("autoplay", "");
+        }
+        enforceIosInlineVideoAttributes();
 
         function stopCamera() {
+            state.torchOn = false;
+            state.torchSupported = false;
+            updateTorchUI();
             if (state.stream) {
-                state.stream.getTracks().forEach(t => t.stop());
+                state.stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
                 state.stream = null;
+            }
+            try { videoEl.srcObject = null; } catch (_) {}
+        }
+
+        function updateTorchUI() {
+            if (!state.torchSupported || state.source !== "camera") {
+                torchBtn.classList.add("hidden");
+                torchBtn.classList.remove("flex");
+                return;
+            }
+            torchBtn.classList.remove("hidden");
+            torchBtn.classList.add("flex");
+            torchBtn.className = state.torchOn
+                ? "w-7 h-7 rounded-lg bg-amber-400 text-slate-950 border border-amber-200 flex items-center justify-center shrink-0 shadow active:scale-90 transition"
+                : "w-7 h-7 rounded-lg bg-slate-800 text-amber-300 border border-white/10 flex items-center justify-center shrink-0 active:scale-90 transition";
+        }
+
+        function detectTorchCapability(stream) {
+            state.torchSupported = false;
+            state.torchOn = false;
+            try {
+                const track = stream?.getVideoTracks?.()?.[0];
+                if (track && typeof track.getCapabilities === "function") {
+                    const caps = track.getCapabilities();
+                    if (caps && caps.torch) state.torchSupported = true;
+                }
+            } catch (_) {}
+            updateTorchUI();
+        }
+
+        async function toggleTorch() {
+            if (!state.stream || !state.torchSupported) return;
+            const track = state.stream.getVideoTracks()[0];
+            if (!track) return;
+            const nextVal = !state.torchOn;
+            try {
+                await track.applyConstraints({ advanced: [{ torch: nextVal }] });
+                state.torchOn = nextVal;
+                updateTorchUI();
+                triggerFeedback("soft");
+            } catch (_) {
+                showToast("تعذر تبديل الفلاش على هذه العدسة");
             }
         }
 
@@ -942,15 +1318,14 @@
 
         function showFallbackOverlay(reasonMsg) {
             if (state.source !== "camera") return;
-            if (reasonMsg) {
-                document.getElementById("fallbackReasonText").textContent = reasonMsg;
-            }
+            if (reasonMsg) document.getElementById("fallbackReasonText").textContent = reasonMsg;
             fallbackOverlay.classList.remove("hidden");
             fallbackOverlay.classList.add("flex");
         }
 
         async function startCamera() {
             stopCamera();
+            enforceIosInlineVideoAttributes();
             state.source = "camera";
             paperCanvas.classList.add("hidden");
             videoEl.classList.remove("hidden");
@@ -958,11 +1333,10 @@
             document.getElementById("nextDemoPill").classList.remove("inline-flex");
 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                showFallbackOverlay("الكاميرا غير مدعومة مباشرة في هذا المتصفح. يمكنك تجربة الورقة اليدوية أو اختيار صورة.");
+                showFallbackOverlay("البث المباشر مقيد في هذا المتصفح المدمج. استخدم كاميرا الهاتف الأصلية أو جرّب الورقة اليدوية.");
                 return;
             }
 
-            // Progressive constraint fallbacks so Android WebViews never fail on strict resolution rules
             const attempts = [
                 { video: { facingMode: { ideal: state.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
                 { video: { facingMode: state.facingMode }, audio: false },
@@ -974,45 +1348,73 @@
                 try {
                     acquiredStream = await navigator.mediaDevices.getUserMedia(constraints);
                     if (acquiredStream) break;
-                } catch (err) {
-                    // Continue to looser fallback constraint
-                }
+                } catch (_) {}
             }
 
             if (!acquiredStream) {
-                showFallbackOverlay("تعذر الوصول التلقائي للكاميرا. اضغط (تشغيل الكاميرا) لمنح الإذن أو جرّب الورقة اليدوية.");
-                setStatus("idle", "بانتظار تشغيل الكاميرا أو اختيار نموذج");
+                const hint = IS_IOS
+                    ? "تأكد من السماح للكاميرا في Safari، أو اضغط (التقاط سريع بكاميرا الهاتف الأصلية) بالأسفل."
+                    : "اضغط (تشغيل البث المباشر) لمنح إذن الكاميرا، أو استخدم كاميرا الهاتف الأصلية.";
+                showFallbackOverlay(hint);
+                setStatus("idle", "بانتظار تفعيل الكاميرا أو اختيار صورة");
                 return;
             }
 
             state.stream = acquiredStream;
             videoEl.srcObject = acquiredStream;
+            detectTorchCapability(acquiredStream);
+
+            const vTrack = acquiredStream.getVideoTracks()[0];
+            if (vTrack) {
+                vTrack.onended = () => {
+                    if (document.visibilityState === "visible" && state.source === "camera" && !state.isFrozen) {
+                        startCamera();
+                    }
+                };
+            }
 
             const onPlayingReady = () => {
                 if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
                     hideFallbackOverlay();
-                    setStatus("idle", "وجّه الإطار للمعادلة أو الدرجات");
-                    state.motionDetected = true;
-                    state.triggerScanNow = true;
+                    if (state.needsExternalKey) {
+                        setStatus("needkey", "اضغط 🔑 لإدخال مفتاح Gemini (AQ. أو AIza)");
+                    } else {
+                        setStatus("idle", "وجّه الإطار للمعادلة أو الدرجات");
+                        state.motionDetected = true;
+                        state.triggerScanNow = true;
+                    }
                 }
             };
 
+            videoEl.onloadedmetadata = () => { videoEl.play().then(onPlayingReady).catch(() => {}); };
             videoEl.onloadeddata = onPlayingReady;
             videoEl.onplaying = onPlayingReady;
 
             try {
                 await videoEl.play();
                 hideFallbackOverlay();
-                setStatus("idle", "وجّه الإطار للمعادلة أو الدرجات");
-            } catch (playErr) {
-                // WebView requires user gesture to unpause video
-                showFallbackOverlay("اضغط (تشغيل الكاميرا) لبدء البث المباشر على شاشة هاتفك.");
+                if (state.needsExternalKey) setStatus("needkey", "اضغط 🔑 لإدخال مفتاح Gemini (AQ. أو AIza)");
+                else setStatus("idle", "وجّه الإطار للمعادلة أو الدرجات");
+            } catch (_) {
+                showFallbackOverlay("اضغط (تشغيل البث المباشر للكاميرا) بلمسة واحدة لبدء العرض الحي.");
             }
         }
 
-        // =========================================================================
-        // 6. REALISTIC HANDWRITTEN ARABIC DEMOS & UPLOADED IMAGE RENDERER
-        // =========================================================================
+        function checkAndRecoverCameraOnResume() {
+            if (document.visibilityState && document.visibilityState !== "visible") return;
+            if (state.source !== "camera" || state.isFrozen) return;
+            const track = state.stream?.getVideoTracks?.()?.[0];
+            if (!state.stream || !track || track.readyState === "ended" || !track.enabled) startCamera();
+            else if (videoEl.paused) videoEl.play().catch(() => startCamera());
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") setTimeout(checkAndRecoverCameraOnResume, 180);
+        });
+        window.addEventListener("pageshow", (e) => {
+            if (e.persisted || state.source === "camera") setTimeout(checkAndRecoverCameraOnResume, 180);
+        });
+
         function activateDemo(idx) {
             if (state.isFrozen) toggleFreeze();
             stopCamera();
@@ -1042,28 +1444,22 @@
             const ctx = paperCanvas.getContext("2d");
             ctx.scale(dpr, dpr);
 
-            // Warm lined notebook paper look
             const grad = ctx.createLinearGradient(0, 0, vw, vh);
             grad.addColorStop(0, "#eceff3");
             grad.addColorStop(1, "#d8dee6");
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, vw, vh);
 
-            // Subtle notebook horizontal lines
             ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
             ctx.lineWidth = 1;
             for (let y = 50; y < vh; y += 36) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(vw, y);
-                ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(vw, y); ctx.stroke();
             }
 
             const cx = vw / 2;
             const cy = vh / 2;
 
             if (state.demoIdx === 0) {
-                // DEMO 1: Authentic Handwritten Arabic Fraction Multiplication:  = ٢٠/٤٥ × ٣٠/٢٠
                 ctx.save();
                 const sc = Math.min(1.05, Math.max(0.68, vw / 370));
                 ctx.translate(cx, cy);
@@ -1074,7 +1470,6 @@
                 ctx.lineJoin = "round";
                 ctx.lineWidth = 3.2;
 
-                // Right Fraction: ٣٠ / ٢٠
                 const rx = 96;
                 ctx.beginPath();
                 ctx.moveTo(rx - 12, -52);
@@ -1083,25 +1478,19 @@
                 ctx.quadraticCurveTo(rx + 12, -32, rx - 3, -26);
                 ctx.stroke();
                 ctx.beginPath(); ctx.arc(rx + 21, -35, 2.6, 0, Math.PI * 2); ctx.fill();
-
                 ctx.beginPath(); ctx.moveTo(rx - 25, -10); ctx.lineTo(rx + 32, -12); ctx.stroke();
-
                 ctx.beginPath(); ctx.moveTo(rx + 5, 8); ctx.lineTo(rx - 12, 18); ctx.lineTo(rx + 6, 26); ctx.stroke();
                 ctx.beginPath(); ctx.arc(rx + 20, 22, 2.6, 0, Math.PI * 2); ctx.fill();
 
-                // Center Multiplication: ×
                 ctx.beginPath();
                 ctx.moveTo(12, -22); ctx.lineTo(30, 4);
                 ctx.moveTo(29, -23); ctx.lineTo(12, 5);
                 ctx.stroke();
 
-                // Left Fraction: ٢٠ / ٤٥ (with looped handwritten ٤ and circular ٥)
                 const lx = -52;
                 ctx.beginPath(); ctx.moveTo(lx + 4, -52); ctx.lineTo(lx - 17, -40); ctx.lineTo(lx + 6, -30); ctx.stroke();
                 ctx.beginPath(); ctx.arc(lx + 19, -35, 2.6, 0, Math.PI * 2); ctx.fill();
-
                 ctx.beginPath(); ctx.moveTo(lx - 32, -10); ctx.lineTo(lx + 34, -11); ctx.stroke();
-
                 ctx.beginPath();
                 ctx.moveTo(lx - 6, 6);
                 ctx.lineTo(lx - 18, 22);
@@ -1109,18 +1498,14 @@
                 ctx.quadraticCurveTo(lx - 2, 31, lx - 6, 22);
                 ctx.quadraticCurveTo(lx - 14, 18, lx - 21, 26);
                 ctx.stroke();
-
                 ctx.beginPath(); ctx.ellipse(lx + 13, 22, 7.5, 8.5, 0.2, 0, Math.PI * 2); ctx.stroke();
 
-                // Far Left Equals Sign: =
                 ctx.beginPath();
                 ctx.moveTo(-138, -16); ctx.lineTo(-106, -16);
                 ctx.moveTo(-140, -5); ctx.lineTo(-105, -6);
                 ctx.stroke();
                 ctx.restore();
-
             } else if (state.demoIdx === 1) {
-                // DEMO 2: Handwritten Exam Sheet (السؤال الأول 17 ... الرابع 20 -> 66)
                 const rows = [
                     { q: "السؤال الاول", s: "17", y: -66 },
                     { q: "السؤال الثاني", s: "16", y: -22 },
@@ -1135,7 +1520,6 @@
                     ctx.font = "700 19px Cairo, sans-serif";
                     ctx.textAlign = "right";
                     ctx.fillText(r.q, 102, 6);
-
                     ctx.fillStyle = "#1d4ed8";
                     ctx.font = "800 27px Cairo, sans-serif";
                     ctx.textAlign = "center";
@@ -1143,7 +1527,6 @@
                     ctx.restore();
                 });
             } else {
-                // DEMO 3: Mixed Eastern Arabic Handwritten Grades with half-marks & deduction (١٤٫٥، ١٨، ١٢٫٥، -٢ -> 43)
                 const marks = [
                     { txt: "١٤٫٥", y: -66, col: "#1e3a8a" },
                     { txt: "١٨", y: -22, col: "#1e3a8a" },
@@ -1180,40 +1563,31 @@
             const ir = img.width / img.height;
             const vr = vw / vh;
             let dw, dh;
-            if (ir > vr) {
-                dw = vw * 0.96;
-                dh = dw / ir;
-            } else {
-                dh = vh * 0.94;
-                dw = dh * ir;
-            }
+            if (ir > vr) { dw = vw * 0.96; dh = dw / ir; }
+            else { dh = vh * 0.94; dw = dh * ir; }
             ctx.drawImage(img, (vw - dw) / 2, (vh - dh) / 2, dw, dh);
         }
 
-        // =========================================================================
-        // 7. DRAGGABLE & RESIZABLE ROI SCAN FRAME (Strictly inside Camera Viewport)
-        // =========================================================================
         const scanBox = document.getElementById("scanBox");
 
         function applyRoiPreset(shape) {
             const vp = document.getElementById("viewportArea");
             const vw = vp.clientWidth || window.innerWidth;
             const vh = vp.clientHeight || 400;
-            const topPad = 42;
-            const botPad = 10;
+            const topPad = 42, botPad = 10;
             const availH = Math.max(120, vh - topPad - botPad);
 
+            document.querySelectorAll(".shape-btn").forEach(b => {
+                const active = b.getAttribute("data-shape") === shape;
+                b.className = active
+                    ? "shape-btn px-2 py-1 rounded-full bg-slate-950/90 border border-emerald-400/50 text-[9.5px] font-extrabold text-emerald-300 active:scale-95 whitespace-nowrap"
+                    : "shape-btn px-2 py-1 rounded-full bg-slate-950/80 border border-white/15 text-[9.5px] font-bold text-slate-300 active:scale-95 whitespace-nowrap";
+            });
+
             let w, h;
-            if (shape === "column") {
-                w = Math.min(vw * 0.54, 240);
-                h = availH * 0.88;
-            } else if (shape === "wide") {
-                w = Math.min(vw * 0.90, 480);
-                h = Math.min(availH * 0.56, 210);
-            } else {
-                w = Math.min(vw * 0.88, 440);
-                h = availH * 0.82;
-            }
+            if (shape === "column") { w = Math.min(vw * 0.54, 240); h = availH * 0.88; }
+            else if (shape === "wide") { w = Math.min(vw * 0.90, 480); h = Math.min(availH * 0.56, 210); }
+            else { w = Math.min(vw * 0.88, 440); h = availH * 0.82; }
 
             state.roi = {
                 width: Math.round(w),
@@ -1234,28 +1608,33 @@
         }
 
         function setupRoiInteractions() {
-            let mode = null;
-            let sx = 0, sy = 0, startR = null;
+            let mode = null, sx = 0, sy = 0, startR = null;
 
-            scanBox.addEventListener("pointerdown", (e) => {
+            const getPt = (e) => {
+                if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                return { x: e.clientX, y: e.clientY };
+            };
+
+            const onDragStart = (e) => {
                 if (e.target.closest(".ar-badge") || e.target.closest("#instantScanBtn")) return;
                 const hEl = e.target.closest("[data-handle]");
                 mode = hEl ? hEl.getAttribute("data-handle") : "move";
-                sx = e.clientX;
-                sy = e.clientY;
+                const pt = getPt(e);
+                sx = pt.x; sy = pt.y;
                 startR = { ...state.roi };
                 state.draggingRoi = true;
-                try { scanBox.setPointerCapture(e.pointerId); } catch (_) {}
+                if (e.pointerId !== undefined) { try { scanBox.setPointerCapture(e.pointerId); } catch (_) {} }
+                if (e.cancelable) e.preventDefault();
                 e.stopPropagation();
-            });
+            };
 
-            scanBox.addEventListener("pointermove", (e) => {
+            const onDragMove = (e) => {
                 if (!mode || !startR) return;
+                if (e.cancelable) e.preventDefault();
                 const vp = document.getElementById("viewportArea");
-                const vw = vp.clientWidth;
-                const vh = vp.clientHeight;
-                const dx = e.clientX - sx;
-                const dy = e.clientY - sy;
+                const vw = vp.clientWidth, vh = vp.clientHeight;
+                const pt = getPt(e);
+                const dx = pt.x - sx, dy = pt.y - sy;
                 const minW = 85, minH = 75, minTop = 38;
 
                 let { left, top, width, height } = startR;
@@ -1265,52 +1644,51 @@
                 } else {
                     if (mode.includes("l")) {
                         const nl = Math.max(4, Math.min(left + width - minW, left + dx));
-                        width += (left - nl);
-                        left = nl;
+                        width += (left - nl); left = nl;
                     }
                     if (mode.includes("r")) width = Math.max(minW, Math.min(vw - left - 4, width + dx));
                     if (mode.includes("t")) {
                         const nt = Math.max(minTop, Math.min(top + height - minH, top + dy));
-                        height += (top - nt);
-                        top = nt;
+                        height += (top - nt); top = nt;
                     }
                     if (mode.includes("b")) height = Math.max(minH, Math.min(vh - top - 4, height + dy));
                 }
 
-                state.roi = {
-                    left: Math.round(left),
-                    top: Math.round(top),
-                    width: Math.round(width),
-                    height: Math.round(height)
-                };
+                state.roi = { left: Math.round(left), top: Math.round(top), width: Math.round(width), height: Math.round(height) };
                 renderRoiRect();
-            });
+            };
 
             const finishDrag = (e) => {
                 if (!mode) return;
                 mode = null;
                 state.draggingRoi = false;
-                try { scanBox.releasePointerCapture(e.pointerId); } catch (_) {}
-                if (!state.isFrozen) {
-                    state.motionDetected = true;
-                    state.triggerScanNow = true;
-                }
+                if (e && e.pointerId !== undefined) { try { scanBox.releasePointerCapture(e.pointerId); } catch (_) {} }
+                if (!state.isFrozen) { state.motionDetected = true; state.triggerScanNow = true; }
             };
 
-            scanBox.addEventListener("pointerup", finishDrag);
-            scanBox.addEventListener("pointercancel", finishDrag);
+            if (window.PointerEvent) {
+                scanBox.addEventListener("pointerdown", onDragStart, { passive: false });
+                scanBox.addEventListener("pointermove", onDragMove, { passive: false });
+                scanBox.addEventListener("pointerup", finishDrag);
+                scanBox.addEventListener("pointercancel", finishDrag);
+            } else {
+                scanBox.addEventListener("touchstart", onDragStart, { passive: false });
+                scanBox.addEventListener("touchmove", onDragMove, { passive: false });
+                scanBox.addEventListener("touchend", finishDrag);
+                scanBox.addEventListener("touchcancel", finishDrag);
+            }
+
+            document.getElementById("viewportArea").addEventListener("touchmove", (e) => {
+                if (state.draggingRoi && e.cancelable) e.preventDefault();
+            }, { passive: false });
         }
 
-        // =========================================================================
-        // 8. ROI FRAME CROPPING & STEADY-HAND MOTION DETECTOR
-        // =========================================================================
         const cropCanvas = document.getElementById("cropCanvas");
         const diffCanvas = document.getElementById("diffCanvas");
 
         function cropCurrentRoi() {
             const vp = document.getElementById("viewportArea");
-            const vw = vp.clientWidth;
-            const vh = vp.clientHeight;
+            const vw = vp.clientWidth, vh = vp.clientHeight;
             if (!vw || !vh) return null;
 
             const src = state.isFrozen ? freezeCanvas : (state.source === "camera" ? videoEl : paperCanvas);
@@ -1320,25 +1698,12 @@
             const srcH = src === videoEl ? videoEl.videoHeight : src.height;
             if (!srcW || !srcH) return null;
 
-            const vpRatio = vw / vh;
-            const srcRatio = srcW / srcH;
-
+            const vpRatio = vw / vh, srcRatio = srcW / srcH;
             let renderW, renderH, offX, offY;
-            if (srcRatio > vpRatio) {
-                renderH = vh;
-                renderW = vh * srcRatio;
-                offX = (renderW - vw) / 2;
-                offY = 0;
-            } else {
-                renderW = vw;
-                renderH = vw / srcRatio;
-                offX = 0;
-                offY = (renderH - vh) / 2;
-            }
+            if (srcRatio > vpRatio) { renderH = vh; renderW = vh * srcRatio; offX = (renderW - vw) / 2; offY = 0; }
+            else { renderW = vw; renderH = vw / srcRatio; offX = 0; offY = (renderH - vh) / 2; }
 
-            const scaleX = srcW / renderW;
-            const scaleY = srcH / renderH;
-
+            const scaleX = srcW / renderW, scaleY = srcH / renderH;
             const sx = Math.max(0, (state.roi.left + offX) * scaleX);
             const sy = Math.max(0, (state.roi.top + offY) * scaleY);
             const sw = Math.min(srcW - sx, state.roi.width * scaleX);
@@ -1380,9 +1745,6 @@
             return diff / (48 * 48);
         }
 
-        // =========================================================================
-        // 9. DUAL-ENVIRONMENT GEMINI VISION CALL (Works in Canvas Preview + GitHub Pages)
-        // =========================================================================
         async function scanRoiWithGemini(cropped) {
             if (state.isScanning) return;
             state.isScanning = true;
@@ -1393,7 +1755,6 @@
 
             try {
                 const base64Jpeg = cropped.toDataURL("image/jpeg", 0.82).split(",")[1];
-                const customApiKey = safeStorage.get(KEY_STORAGE_ID).trim();
 
                 const modeRule = state.mode === "math"
                     ? "المطلوب وضع (عمليات): اقرأ الصورة كمعادلة أو عملية حسابية واستخرج صيغتها في mathFormula."
@@ -1427,7 +1788,10 @@ ${modeRule}
                             { inlineData: { mimeType: "image/jpeg", data: base64Jpeg } }
                         ]
                     }],
-                    systemInstruction: { parts: [{ text: sysPrompt }] },
+                    systemInstruction: {
+                        role: "system",
+                        parts: [{ text: sysPrompt }]
+                    },
                     generationConfig: {
                         temperature: 0.1,
                         responseMimeType: "application/json",
@@ -1467,36 +1831,26 @@ ${modeRule}
                     }
                 };
 
-                // Dual-Environment Endpoint Routing:
-                // 1) If customApiKey exists (GitHub Pages): use gemini-2.5-flash -> fallback gemini-2.0-flash
-                // 2) If customApiKey is empty (Canvas Preview): NEVER block! Call gemini-3-flash-preview / gemini-2.5-flash-preview-09-2025 with ?key=${apiKey}
-                const endpoints = customApiKey
-                    ? [
-                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(customApiKey)}`,
-                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(customApiKey)}`
-                      ]
-                    : [
-                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`,
-                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`
-                      ];
+                const res = await executeSmartGeminiCall(payload, 14000);
 
-                const res = await fetchWithTimeoutAndFallback(endpoints, payload, 14000);
-
-                if (res.authFailed) {
-                    setStatus("needkey", "للتشغيل على GitHub: اضغط 🔑 لإدخال مفتاح Gemini");
-                    updateKeyBadge();
+                if (!res.ok) {
+                    if (res.authFailed) {
+                        setStatus("needkey", "اضغط 🔑 لإعداد أو تحديث مفتاح (AQ. / AIza)");
+                        updateKeyBadge();
+                    } else {
+                        setStatus("idle", res.arabicReason || "أعد توجيه الإطار أو اضغط (مسح الآن)");
+                    }
                     return;
                 }
 
-                if (res.text) {
-                    state.needsExternalKey = false;
-                    updateKeyBadge();
-                    const parsed = JSON.parse(res.text);
-                    applyVisionData(parsed);
-                } else {
-                    setStatus("idle", "وجّه الإطار بوضوح أو اضغط (مسح الآن)");
-                }
-            } catch (err) {
+                state.needsExternalKey = false;
+                updateKeyBadge();
+
+                const cleanJson = res.text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+                const parsed = JSON.parse(cleanJson);
+                applyVisionData(parsed);
+
+            } catch (_) {
                 setStatus("idle", "أعد توجيه الإطار أو اضغط (مسح الآن)");
             } finally {
                 state.isScanning = false;
@@ -1504,70 +1858,11 @@ ${modeRule}
             }
         }
 
-        async function fetchWithTimeoutAndFallback(urls, payload, timeoutMs = 14000) {
-            let sawAuthError = false;
-
-            for (let u = 0; u < urls.length; u++) {
-                const url = urls[u];
-                let delay = 800;
-
-                for (let attempt = 0; attempt < 2; attempt++) {
-                    const controller = new AbortController();
-                    const timer = setTimeout(() => controller.abort(), timeoutMs);
-                    try {
-                        const resp = await fetch(url, {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify(payload),
-                            signal: controller.signal
-                        });
-                        clearTimeout(timer);
-
-                        if (resp.ok) {
-                            const data = await resp.json();
-                            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-                            if (txt) return { text: txt, authFailed: false };
-                        }
-
-                        if (resp.status === 401 || resp.status === 403) {
-                            sawAuthError = true;
-                            break;
-                        }
-
-                        if (resp.status === 400) {
-                            const errTxt = await resp.text().catch(() => "");
-                            if (/API_KEY|API key|credential|unauthenticated/i.test(errTxt)) {
-                                sawAuthError = true;
-                            }
-                            break;
-                        }
-
-                        if (resp.status === 404) {
-                            break; // Try next fallback model immediately
-                        }
-
-                        if (resp.status !== 429 && resp.status < 500) break;
-                    } catch (e) {
-                        clearTimeout(timer);
-                        if (e.name === "AbortError") break;
-                    }
-                    await new Promise(r => setTimeout(r, delay));
-                    delay *= 2;
-                }
-            }
-
-            return { text: null, authFailed: sawAuthError };
-        }
-
-        // =========================================================================
-        // 10. PROCESS VISION RESULT & RENDER HUD + AR OVERLAYS
-        // =========================================================================
         function applyVisionData(data) {
             let type = data.detectedType || "empty";
             if (state.mode === "math" && data.mathFormula) type = "math";
             if (state.mode === "grades" && data.gradeItems?.length) type = "grades";
 
-            // 1) Handle Mathematical Expression / Fractions
             if (type === "math" && data.mathFormula && data.mathFormula.trim()) {
                 try {
                     const ev = evaluateMathExpression(data.mathFormula);
@@ -1595,14 +1890,12 @@ ${modeRule}
 
                     scanBox.classList.add("scan-math");
                     renderResultsUI(changed);
+                    if (changed) triggerFeedback("success");
                     setStatus("done", "تم حل العملية الحسابية ✓");
                     return;
-                } catch (_) {
-                    // Fall through to grades if formula couldn't evaluate
-                }
+                } catch (_) {}
             }
 
-            // 2) Handle Exam Grades List
             if (Array.isArray(data.gradeItems) && data.gradeItems.length > 0) {
                 const items = data.gradeItems
                     .filter(g => typeof g.value === "number" && !Number.isNaN(g.value))
@@ -1622,6 +1915,7 @@ ${modeRule}
 
                     scanBox.classList.remove("scan-math");
                     renderResultsUI(changed);
+                    if (changed) triggerFeedback("success");
                     setStatus("done", `تم رصد ${formatNum(items.length)} درجات ✓`);
                     return;
                 }
@@ -1636,6 +1930,7 @@ ${modeRule}
             if (item.mode === "add") item.mode = "sub";
             else if (item.mode === "sub") item.mode = "ign";
             else item.mode = "add";
+            triggerFeedback("soft");
             renderResultsUI(true);
         }
 
@@ -1663,7 +1958,6 @@ ${modeRule}
                 mainRes.classList.add("pop-anim");
             }
 
-            // A) MATH SOLVER VIEW
             if (state.resultKind === "math" && state.math.rawFormula) {
                 const m = state.math;
                 strip.innerHTML = renderPrettyFormulaHTML(m.rawFormula, m.direction);
@@ -1704,7 +1998,6 @@ ${modeRule}
                 return;
             }
 
-            // B) EXAM GRADES VIEW
             if (state.resultKind === "grades" && state.grades.length > 0) {
                 const { total, active } = getGradesTotal();
                 const colorCls = total < 0 ? "text-rose-400" : (state.isFrozen ? "text-amber-400" : "text-emerald-400");
@@ -1761,7 +2054,6 @@ ${modeRule}
                 return;
             }
 
-            // C) INITIAL / RESET STATE
             mainRes.innerHTML = `<span class="text-emerald-400">${formatNum(0)}</span>`;
             subDec.classList.add("hidden");
             caption.textContent = "المجموع الفوري";
@@ -1792,16 +2084,13 @@ ${modeRule}
             }
         }
 
-        // =========================================================================
-        // 11. CONTINUOUS STEADY-HAND AUTO-SCAN LOOP (350ms Tick)
-        // =========================================================================
         function startContinuousLoop() {
             setInterval(() => {
                 if (state.isScanning || state.draggingRoi) return;
 
-                // Instant manual or ROI-change scan
                 if (state.triggerScanNow) {
                     state.triggerScanNow = false;
+                    if (state.needsExternalKey) return;
                     state.steadyCount = 0;
                     state.ticksSinceScan = 0;
                     const cropped = cropCurrentRoi();
@@ -1809,7 +2098,6 @@ ${modeRule}
                     return;
                 }
 
-                // Pause auto-polling if frozen, on static demo/upload, or waiting for GitHub Pages key
                 if (state.isFrozen || state.source !== "camera" || state.needsExternalKey) return;
 
                 const cropped = cropCurrentRoi();
@@ -1826,8 +2114,6 @@ ${modeRule}
                 }
 
                 state.steadyCount++;
-
-                // Scan automatically ~650ms (2 ticks) after camera stabilizes following movement, or gentle refresh every 4.5s
                 const stabilizedAfterMove = state.motionDetected && state.steadyCount >= 2;
                 const periodicRefresh = state.ticksSinceScan >= 13;
 
@@ -1839,9 +2125,6 @@ ${modeRule}
             }, 350);
         }
 
-        // =========================================================================
-        // 12. FREEZE SNAPSHOT (`تثبيت النتيجة`)
-        // =========================================================================
         function toggleFreeze() {
             state.isFrozen = !state.isFrozen;
             const btn = document.getElementById("freezeBtn");
@@ -1851,8 +2134,7 @@ ${modeRule}
 
             if (state.isFrozen) {
                 const vp = document.getElementById("viewportArea");
-                const vw = vp.clientWidth;
-                const vh = vp.clientHeight;
+                const vw = vp.clientWidth, vh = vp.clientHeight;
                 const dpr = window.devicePixelRatio || 1;
                 const src = state.source === "camera" ? videoEl : paperCanvas;
                 const srcW = src === videoEl ? videoEl.videoWidth : src.width;
@@ -1891,10 +2173,6 @@ ${modeRule}
             renderResultsUI(false);
         }
 
-        // =========================================================================
-        // 13. EVENT BINDINGS
-        // =========================================================================
-        // Mode buttons
         document.querySelectorAll(".mode-btn").forEach(btn => {
             btn.addEventListener("click", () => {
                 document.querySelectorAll(".mode-btn").forEach(b => {
@@ -1908,17 +2186,16 @@ ${modeRule}
             });
         });
 
-        // Shape preset pills
         document.querySelectorAll(".shape-btn").forEach(btn => {
             btn.addEventListener("click", () => applyRoiPreset(btn.getAttribute("data-shape")));
         });
 
-        // Switch / Restart Camera + Fallback buttons
+        torchBtn.addEventListener("click", toggleTorch);
+
         document.getElementById("camSwitchBtn").addEventListener("click", () => {
             if (state.isFrozen) toggleFreeze();
-            if (state.source !== "camera") {
-                startCamera();
-            } else {
+            if (state.source !== "camera") startCamera();
+            else {
                 state.facingMode = state.facingMode === "environment" ? "user" : "environment";
                 startCamera();
             }
@@ -1927,36 +2204,93 @@ ${modeRule}
         document.getElementById("startDemoFromFallbackBtn").addEventListener("click", () => activateDemo(0));
         document.getElementById("uploadFromFallbackBtn").addEventListener("click", () => document.getElementById("fileInputEl").click());
 
-        // Upload image
         const fileInputEl = document.getElementById("fileInputEl");
-        document.getElementById("uploadBtn").addEventListener("click", () => fileInputEl.click());
-        fileInputEl.addEventListener("change", (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const img = new Image();
-                img.onload = () => {
-                    if (state.isFrozen) toggleFreeze();
-                    stopCamera();
-                    hideFallbackOverlay();
-                    state.source = "upload";
-                    state.uploadedImg = img;
-                    videoEl.classList.add("hidden");
-                    paperCanvas.classList.remove("hidden");
-                    document.getElementById("nextDemoPill").classList.add("hidden");
-                    drawUploadedPhoto(img);
-                    applyRoiPreset("square");
-                    showToast("تم فتح الصورة - جاري المسح");
-                    state.triggerScanNow = true;
-                };
-                img.src = ev.target.result;
+        const nativeCameraInputEl = document.getElementById("nativeCameraInputEl");
+
+        function handlePickedImageFile(file) {
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                if (state.isFrozen) toggleFreeze();
+                stopCamera();
+                hideFallbackOverlay();
+                state.source = "upload";
+                state.uploadedImg = img;
+                videoEl.classList.add("hidden");
+                paperCanvas.classList.remove("hidden");
+                document.getElementById("nextDemoPill").classList.add("hidden");
+                drawUploadedPhoto(img);
+                applyRoiPreset("square");
+                showToast("تم فتح الصورة - جاري المسح");
+                state.triggerScanNow = true;
             };
-            reader.readAsDataURL(f);
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                showToast("تعذر قراءة ملف الصورة");
+            };
+            img.src = url;
+        }
+
+        document.getElementById("uploadBtn").addEventListener("click", () => fileInputEl.click());
+        document.getElementById("nativeCamCaptureBtn").addEventListener("click", () => nativeCameraInputEl.click());
+
+        fileInputEl.addEventListener("change", (e) => {
+            handlePickedImageFile(e.target.files?.[0]);
             fileInputEl.value = "";
         });
+        nativeCameraInputEl.addEventListener("change", (e) => {
+            handlePickedImageFile(e.target.files?.[0]);
+            nativeCameraInputEl.value = "";
+        });
 
-        // Demo modal & cycle button
+        const installModal = document.getElementById("installModal");
+        const pwaDirectInstallBtn = document.getElementById("pwaDirectInstallBtn");
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            state.deferredInstallPrompt = e;
+            pwaDirectInstallBtn.classList.remove("hidden");
+            pwaDirectInstallBtn.classList.add("flex");
+        });
+
+        document.getElementById("installAppBtn").addEventListener("click", () => {
+            const iosBox = document.getElementById("iosInstallBox");
+            const androidBox = document.getElementById("androidInstallBox");
+            if (IS_IOS) {
+                iosBox.classList.add("border-sky-400/50");
+                androidBox.classList.add("opacity-70");
+            } else if (IS_ANDROID) {
+                androidBox.classList.add("border-emerald-400/50");
+                iosBox.classList.add("opacity-70");
+            }
+            installModal.classList.remove("hidden");
+            installModal.classList.add("flex");
+        });
+
+        document.getElementById("closeInstallModalBtn").addEventListener("click", () => {
+            installModal.classList.add("hidden");
+            installModal.classList.remove("flex");
+        });
+
+        pwaDirectInstallBtn.addEventListener("click", async () => {
+            if (!state.deferredInstallPrompt) return;
+            state.deferredInstallPrompt.prompt();
+            try { await state.deferredInstallPrompt.userChoice; } catch (_) {}
+            state.deferredInstallPrompt = null;
+            pwaDirectInstallBtn.classList.add("hidden");
+            pwaDirectInstallBtn.classList.remove("flex");
+            installModal.classList.add("hidden");
+            installModal.classList.remove("flex");
+        });
+
+        document.getElementById("modalNativeCamBtn").addEventListener("click", () => {
+            installModal.classList.add("hidden");
+            installModal.classList.remove("flex");
+            nativeCameraInputEl.click();
+        });
+
         const demoModal = document.getElementById("demoModal");
         document.getElementById("demoBtn").addEventListener("click", () => {
             demoModal.classList.remove("hidden");
@@ -1982,7 +2316,6 @@ ${modeRule}
             activateDemo((state.demoIdx + 1) % 3);
         });
 
-        // Numeral Output Toggle (١٢٣ / 123)
         document.getElementById("numFmtBtn").addEventListener("click", () => {
             state.arabicOut = !state.arabicOut;
             document.getElementById("numFmtBtn").textContent = state.arabicOut ? "١٢٣" : "123";
@@ -1991,29 +2324,24 @@ ${modeRule}
             renderHistoryDrawer();
         });
 
-        // AR Badges Toggle
         document.getElementById("arToggleBtn").addEventListener("click", () => {
             state.showAr = !state.showAr;
             document.getElementById("arEyeIcon").className = state.showAr ? "ph-bold ph-eye text-sm" : "ph-bold ph-eye-slash text-sm";
             renderResultsUI(false);
         });
 
-        // Instant Manual Scan & Status Pill Tap
         document.getElementById("instantScanBtn").addEventListener("click", (e) => {
             e.stopPropagation();
+            if (state.needsExternalKey) { openKeyModal(); return; }
             if (state.isFrozen) toggleFreeze();
             state.triggerScanNow = true;
         });
 
         document.getElementById("statusPill").addEventListener("click", () => {
-            if (state.needsExternalKey) {
-                openKeyModal();
-            } else {
-                state.triggerScanNow = true;
-            }
+            if (state.needsExternalKey) openKeyModal();
+            else state.triggerScanNow = true;
         });
 
-        // Freeze & Reset
         document.getElementById("freezeBtn").addEventListener("click", toggleFreeze);
         document.getElementById("resetBtn").addEventListener("click", () => {
             state.grades = [];
@@ -2024,7 +2352,6 @@ ${modeRule}
             showToast("تم تصفير النتيجة");
         });
 
-        // Steps / Editor Modal
         const editorModal = document.getElementById("editorModal");
         const formulaInput = document.getElementById("formulaInput");
 
@@ -2093,7 +2420,6 @@ ${modeRule}
             editorModal.classList.remove("flex");
         });
 
-        // History Log
         const logModal = document.getElementById("logModal");
         document.getElementById("saveLogBtn").addEventListener("click", () => {
             if (state.resultKind === "math" && state.math.rawFormula) {
@@ -2101,21 +2427,11 @@ ${modeRule}
                 const res = m.exactFrac
                     ? `${m.exactFrac.n}/${m.exactFrac.d} (≈${Math.round(m.decimalVal * 1000) / 1000})`
                     : String(Math.round(m.decimalVal * 1000) / 1000);
-                state.history.unshift({
-                    idx: state.history.length + 1,
-                    type: "عملية",
-                    detail: m.rawFormula,
-                    res
-                });
+                state.history.unshift({ idx: state.history.length + 1, type: "عملية", detail: m.rawFormula, res });
             } else if (state.resultKind === "grades" && state.grades.length) {
                 const { total } = getGradesTotal();
                 const detail = state.grades.filter(g => g.mode !== "ign").map(g => `${g.mode === "sub" ? "-" : "+"}${g.value}`).join(" ");
-                state.history.unshift({
-                    idx: state.history.length + 1,
-                    type: "ورقة درجات",
-                    detail,
-                    res: String(total)
-                });
+                state.history.unshift({ idx: state.history.length + 1, type: "ورقة درجات", detail, res: String(total) });
             } else {
                 showToast("لا توجد نتيجة لحفظها بعد");
                 return;
@@ -2161,7 +2477,7 @@ ${modeRule}
             ta.select();
             try { document.execCommand("copy"); } catch (_) {}
             document.body.removeChild(ta);
-            showToast("تم نسخ السجل");
+            showToast("تم نسخ السجل للحافظة");
         });
 
         document.getElementById("clearHistoryBtn").addEventListener("click", () => {
@@ -2170,13 +2486,12 @@ ${modeRule}
             showToast("تم مسح السجل");
         });
 
-        // API Key Modal (Optional for GitHub Pages)
         const apiKeyModal = document.getElementById("apiKeyModal");
         const customKeyInput = document.getElementById("customKeyInput");
         const keyStatusBanner = document.getElementById("keyStatusBanner");
 
         function openKeyModal() {
-            customKeyInput.value = safeStorage.get(KEY_STORAGE_ID);
+            customKeyInput.value = sanitizeApiKey(safeStorage.get(KEY_STORAGE_ID));
             keyStatusBanner.classList.add("hidden");
             apiKeyModal.classList.remove("hidden");
             apiKeyModal.classList.add("flex");
@@ -2194,54 +2509,69 @@ ${modeRule}
         });
 
         document.getElementById("saveKeyBtn").addEventListener("click", async () => {
-            const k = customKeyInput.value.trim();
-            if (!k) {
-                keyStatusBanner.textContent = "ألصق المفتاح أولاً (AIza...)";
-                keyStatusBanner.className = "text-[11px] font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-rose-500/20 text-rose-300";
+            const cleanKey = sanitizeApiKey(customKeyInput.value);
+            customKeyInput.value = cleanKey;
+
+            if (!cleanKey || cleanKey.length < 12) {
+                keyStatusBanner.textContent = "يرجى لصق مفتاح Gemini API كامل (يبدأ بـ AQ. أو AIza).";
+                keyStatusBanner.className = "text-[11px] font-bold leading-relaxed py-2 px-3 rounded-xl mb-2.5 bg-rose-500/20 text-rose-300 border border-rose-500/30";
                 keyStatusBanner.classList.remove("hidden");
                 return;
             }
 
+            const previousKey = safeStorage.get(KEY_STORAGE_ID);
+            safeStorage.set(KEY_STORAGE_ID, cleanKey);
+            safeStorage.remove(ROUTE_CACHE_ID);
+
             const icon = document.getElementById("saveKeyIcon");
             icon.className = "ph-bold ph-arrows-clockwise text-sm animate-spin";
-            keyStatusBanner.textContent = "جاري التحقق من المفتاح...";
-            keyStatusBanner.className = "text-[11px] font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-sky-500/20 text-sky-300";
+            keyStatusBanner.textContent = "جاري اختبار المفتاح وفحص مسارات Gemini API و Vertex AI Express...";
+            keyStatusBanner.className = "text-[11px] font-bold leading-relaxed py-2 px-3 rounded-xl mb-2.5 bg-sky-500/20 text-sky-300 border border-sky-500/30";
             keyStatusBanner.classList.remove("hidden");
 
             const testPayload = {
-                contents: [{ role: "user", parts: [{ text: "قل نعم" }] }],
-                generationConfig: { maxOutputTokens: 8 }
+                contents: [{ role: "user", parts: [{ text: "أجب بكلمة جاهز فقط" }] }],
+                generationConfig: { maxOutputTokens: 12 }
             };
-            const res = await fetchWithTimeoutAndFallback([
-                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(k)}`,
-                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(k)}`
-            ], testPayload, 9000);
 
+            const res = await executeSmartGeminiCall(testPayload, 12000);
             icon.className = "ph-bold ph-check-circle text-sm";
 
-            if (res.text && !res.authFailed) {
-                safeStorage.set(KEY_STORAGE_ID, k);
+            if (res.ok) {
                 state.needsExternalKey = false;
                 updateKeyBadge();
-                keyStatusBanner.textContent = "✅ تم حفظ المفتاح وتفعيله بنجاح!";
-                keyStatusBanner.className = "text-[11px] font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-emerald-500/20 text-emerald-300";
+                setStatus("idle", "المفتاح متصل وجاهز للمسح التلقائي ✓");
+                keyStatusBanner.innerHTML = `✅ <b>تم الاتصال وحفظ المفتاح بنجاح!</b><br><span class="text-[10px] text-emerald-200 font-mono">المسار النشط: ${res.routeLabel}</span>`;
+                keyStatusBanner.className = "text-[11px] font-bold leading-relaxed py-2 px-3 rounded-xl mb-2.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/35";
+
                 setTimeout(() => {
                     apiKeyModal.classList.add("hidden");
                     apiKeyModal.classList.remove("flex");
                     state.triggerScanNow = true;
-                }, 700);
+                }, 900);
             } else {
-                keyStatusBanner.textContent = "❌ المفتاح غير صالح، تأكد من نسخه كاملاً من Google AI Studio.";
-                keyStatusBanner.className = "text-[11px] font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-rose-500/20 text-rose-300";
+                if (!previousKey) safeStorage.remove(KEY_STORAGE_ID);
+                else safeStorage.set(KEY_STORAGE_ID, previousKey);
+                updateKeyBadge();
+
+                const statusTag = res.status ? `HTTP ${res.status}` : "خطأ شبكة";
+                const shortTech = (res.techDetail || "").replace(/[<>&]/g, "").slice(0, 130);
+                keyStatusBanner.innerHTML = `❌ <b>تعذر تفعيل المفتاح (${statusTag}):</b> ${res.arabicReason}` +
+                    (shortTech ? `<div dir="ltr" class="mt-1 text-[10px] font-mono text-rose-200/80 bg-black/30 p-1.5 rounded-lg">${shortTech}</div>` : "");
+                keyStatusBanner.className = "text-[11px] font-bold leading-relaxed py-2 px-3 rounded-xl mb-2.5 bg-rose-500/20 text-rose-300 border border-rose-500/35";
             }
         });
 
         document.getElementById("removeKeyBtn").addEventListener("click", () => {
             safeStorage.remove(KEY_STORAGE_ID);
+            safeStorage.remove(ROUTE_CACHE_ID);
             customKeyInput.value = "";
+            state.needsExternalKey = IS_GITHUB_HOST;
             updateKeyBadge();
-            keyStatusBanner.textContent = "تم حذف المفتاح المخصص (سيُستخدم الربط التلقائي للمنصة).";
-            keyStatusBanner.className = "text-[11px] font-bold text-center py-1.5 px-2 rounded-xl mb-2.5 bg-slate-800 text-slate-300";
+            keyStatusBanner.textContent = IS_GITHUB_HOST
+                ? "تم حذف المفتاح المحفوظ من هذا المتصفح."
+                : "تم حذف المفتاح الخارجي (سيتم استخدام الاتصال المدمج للمعاينة).";
+            keyStatusBanner.className = "text-[11px] font-bold leading-relaxed py-2 px-3 rounded-xl mb-2.5 bg-slate-800 text-slate-300";
             keyStatusBanner.classList.remove("hidden");
         });
 
@@ -2251,9 +2581,14 @@ ${modeRule}
             applyRoiPreset(state.mode === "math" ? "wide" : (state.mode === "grades" ? "column" : "square"));
         });
 
-        // =========================================================================
-        // 14. INITIALIZE IMMEDIATELY ON LOAD (No Modal Blocking!)
-        // =========================================================================
+        window.addEventListener("orientationchange", () => {
+            setTimeout(() => {
+                if (state.source === "demo") drawHandwrittenDemo();
+                else if (state.source === "upload" && state.uploadedImg) drawUploadedPhoto(state.uploadedImg);
+                applyRoiPreset(state.mode === "math" ? "wide" : (state.mode === "grades" ? "column" : "square"));
+            }, 250);
+        });
+
         window.addEventListener("load", () => {
             document.getElementById("numFmtBtn").textContent = state.arabicOut ? "١٢٣" : "123";
             updateKeyBadge();
@@ -2262,6 +2597,11 @@ ${modeRule}
             renderResultsUI(false);
             startCamera();
             startContinuousLoop();
+
+            if (IS_GITHUB_HOST && !sanitizeApiKey(safeStorage.get(KEY_STORAGE_ID))) {
+                setStatus("needkey", "اضغط 🔑 لإدخال مفتاح Gemini (AQ. أو AIza)");
+                setTimeout(openKeyModal, 450);
+            }
         });
     </script>
     <script>
